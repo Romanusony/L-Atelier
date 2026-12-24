@@ -138,10 +138,11 @@ async function test(){
  assert.equal(sha(join(cache,received)),'cf4ba7f9271f9dbc6ffa95ed0ba3af3a3b626c48e94aa94a50cda99eb4300397')
  console.log('Téléchargement automatique 0.0.2 et SHA-256 conformes')
  await click('Installer et redémarrer')
+ console.log('PID initial : '+child.pid)
  await click('Confirmer')
  await wait('arrêt du premier processus',()=>child.exitCode!==null,30000)
  console.log('Fermeture de la 0.0.1 après confirmation, attente du redémarrage par NSIS')
- const info=()=>ps('Get-Process | Where-Object {$_.Path -eq $env:ATELIER_TEST_EXE -and $_.MainWindowHandle -ne 0} | ForEach-Object {"$($_.Id)|$($_.MainWindowTitle)|$($_.FileVersionInfo.ProductVersion)|$($_.Responding)"}')
+ const info=()=>ps('Get-Process | Where-Object {$_.Path -eq $env:ATELIER_TEST_EXE -and $_.MainWindowHandle -ne 0} | ForEach-Object {"$($_.Id)|$($_.MainWindowTitle)|$((Get-Item -LiteralPath $_.Path).VersionInfo.ProductVersion)|$($_.Responding)"}')
  let polls=0
  const next=await wait('fenêtre 0.0.2 après redémarrage automatique',async()=>{
   const window=info()
@@ -156,6 +157,8 @@ async function test(){
  assert.equal(backups.length,1)
  assert.deepEqual(read(join(profile,backups[0]),3),before)
  assert.deepEqual(files.map(sha),witness)
+ await sleep(2500)
+ assert.equal(info(),next,'Fenêtre instable après redémarrage')
  console.log('VALIDÉ : 9 tables, '+Object.values(before).flat().length+' lignes identiques, historique, sauvegarde 003, intégrité 004 et 2 fichiers témoins')
 }
 test().then(()=>process.exit(0)).catch(e=>{console.error(e.message.slice(0,350),e.stack.split('\n').filter(l=>l.includes('upgrade-windows.cjs:')).slice(-3));process.exit(1)})
