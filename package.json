@@ -2,7 +2,7 @@
   "name": "atelier-electronique",
   "version": "0.0.1",
   "private": true,
-  "main": "src/main/app.mjs",
+  "main": "src/main/launcher.cjs",
   "scripts": {
     "build": "tsc --noEmit && vite build --base=./",
     "start": "npm run build && electron .",

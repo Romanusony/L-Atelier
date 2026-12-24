@@ -1,12 +1,13 @@
 import {useEffect,useState,type FormEvent} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Activity,LayoutDashboard,Boxes,History,Plus,Search,ArrowRight,Cpu,PackageOpen,TriangleAlert,MapPin,HardDrive,X,SlidersHorizontal} from 'lucide-react'
+import {Trash2,Undo2,LayoutDashboard,Boxes,History,Plus,Search,ArrowRight,Cpu,PackageOpen,TriangleAlert,MapPin,HardDrive,X,SlidersHorizontal} from 'lucide-react'
 import './style.css'
 
 type Part={id:number,name:string,category:string,mpn:string,lcsc:string,footprint:string,maker:string,qty:number,threshold:number,box:string,drawer:string,slot:string}
-type Data={demo:boolean,parts:Part[],history:{id:number,name:string,delta:number,reason:string,created_at:string}[]}
+type Removed=Pick<Part,'id'|'name'|'qty'|'box'|'drawer'|'slot'>
+type Data={demo:boolean,parts:Part[],trash:Removed[],history:{id:number,name:string,delta:number,reason:string,created_at:string}[]}
 declare global { interface Window {atelier:{read():Promise<Data>,save(action:unknown):Promise<{id:number,error?:string}>}} }
-const place=(p:Part)=>[p.box,p.drawer,p.slot].filter(Boolean).join(' · ')
+const place=(p:Removed)=>[p.box,p.drawer,p.slot].filter(Boolean).join(' · ')
 const low=(p:Part)=>p.qty<=p.threshold
 const pages=['Tableau de bord','Inventaire','Journal']
 const labels={name:'Nom du composant',category:'Catégorie',maker:'Fabricant',footprint:'Boîtier',mpn:'Référence fabricant',lcsc:'Référence LCSC',box:'Boîte',drawer:'Tiroir',slot:'Compartiment',threshold:'Seuil d’alerte',qty:'Stock initial'}
@@ -16,7 +17,7 @@ function App(){
  useEffect(()=>{window.atelier.read().then(set).catch(()=>fail('Impossible de lire la base locale.'))},[])
  useEffect(()=>{window.scrollTo(0,0)},[page])
  if(!data)return <main>{error||'Ouverture de l’atelier…'}</main>
- const {parts,history,demo}=data
+ const {parts,history,demo,trash}=data
  const warnings=parts.filter(low)
  const categories=new Map<string,number>()
  let total=0
@@ -27,6 +28,21 @@ function App(){
  const list=(alerts?warnings:parts).filter(p=>[p.name,p.maker,p.category,p.mpn,p.lcsc,p.footprint,place(p)].join(' ').toLowerCase().includes(filter.trim().toLowerCase()))
  const current=list.find(p=>p.id===selected)??list[0]
  function navigate(n:number,id=0){go(n);select(id);search('');toggle(false)}
+ async function recycle(item:Removed,type:'remove'|'restore'){
+  if(busy)return
+  lock(true);fail('')
+  try{
+   const result=await window.atelier.save({type,id:item.id,qty:item.qty})
+   const next=await window.atelier.read()
+   open('');set(next)
+   if(result.error){fail('La fiche a changé. Vérifiez le stock avant de réessayer.');return}
+   if(type==='restore')navigate(1,item.id)
+   else {
+    const index=list.indexOf(current)
+    select(list[index+1]?.id??list[index-1]?.id??0)
+   }
+  }catch{fail('Impossible de vérifier l’état de la fiche.')}finally{lock(false)}
+ }
  async function save(e:FormEvent<HTMLFormElement>){
   e.preventDefault()
   if(busy)return
@@ -44,7 +60,7 @@ function App(){
  {history.slice(0,page===0?5:50).map(m=><div className="row" key={m.id}><span>{m.name}<small>{m.reason} · {new Date(m.created_at.replace(' ','T')+'Z').toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</small></span><b className={m.delta<0?'alert':''}>{m.delta>0?'+':''}{m.delta}</b></div>)}
  {!history.length&&<p>Les entrées et sorties apparaîtront ici.</p>}</section>
  return <>
- <header><nav><strong><Activity/> L’Atelier</strong>{[LayoutDashboard,Boxes,History].map((Icon,j)=><button key={j} className={j===page?'active':''} onClick={()=>navigate(j)}><Icon/>{pages[j]}</button>)}<span><HardDrive/>{demo?'Démo temporaire':'Stock local'}</span></nav></header>
+ <header><nav><strong><img src="./atelier.svg" width="40" height="40" alt=""/> L’Atelier</strong>{[LayoutDashboard,Boxes,History].map((Icon,j)=><button key={j} className={j===page?'active':''} onClick={()=>navigate(j)}><Icon/>{pages[j]}</button>)}<span><HardDrive/>{demo?'Démo temporaire':'Stock local'}</span></nav></header>
  <main>
  <div className="heading"><h1>{pages[page]}</h1><button className="primary" onClick={()=>open('add')}><Plus/> Ajouter un composant</button></div>
  {error&&!modal&&<p role="alert">{error}</p>}
@@ -61,22 +77,35 @@ function App(){
  {page===2&&journal}
  {page===1&&<>
  <div className="filters"><label><Search/><input placeholder="Nom, catégorie, boîtier, référence ou tiroir…" value={filter} onChange={e=>search(e.target.value)}/></label>
- <button aria-pressed={alerts} onClick={()=>toggle(!alerts)}><TriangleAlert/> Stock faible · {warnings.length}</button></div>
+ <button aria-pressed={alerts} onClick={()=>toggle(!alerts)}><TriangleAlert/> Stock faible · {warnings.length}</button>
+ <button onClick={()=>{fail('');open('trash')}}><Trash2/> Corbeille · {trash.length}</button></div>
  <div className="grid inventory"><section className="table"><div className="line"><span>Composant</span><span>Boîtier</span><span>Tiroir</span><span>Stock</span><span>Seuil</span></div>
  {list.map(p=><button className="line" aria-pressed={current===p} key={p.id} onClick={()=>select(p.id)}><span>{p.name}</span><span>{p.footprint||'—'}</span><span>{place(p)}</span><b className={low(p)?'alert':''}>{low(p)&&'! '}{p.qty}</b><span>{p.threshold}</span></button>)}
  {!list.length&&<p>Aucun composant à afficher.</p>}</section>
  {current&&<section className="detail"><div className="illustration"><Cpu/></div><h2>{current.name}</h2><p>{current.category}</p>
  {(['maker','mpn','lcsc','footprint'] as const).map(k=><div className="row" key={k}>{labels[k]}<b>{current[k]||'—'}</b></div>)}
  <div className="row">Emplacement<b>{place(current)}</b></div><div className="row">Stock personnel<b>{current.qty} pièces</b></div>
- <button className="primary" onClick={()=>open('move')}><SlidersHorizontal/> Ajuster le stock</button></section>}</div></>}
+ <button className="primary" onClick={()=>open('move')}><SlidersHorizontal/> Ajuster le stock</button>
+ <button className="remove" onClick={()=>{fail('');open('remove')}}><Trash2/> Supprimer la fiche</button></section>}</div></>}
  </main>
  {modal&&<dialog ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={e=>{e.preventDefault();if(!busy){open('');fail('')}}}>
- <form onSubmit={save}><h2>{modal==='add'?'Nouvelle référence':current.name}<button type="button" aria-label="Fermer" disabled={busy} onClick={()=>{open('');fail('')}}><X/></button></h2>
+ {modal==='trash'?<>
+ <h2>Corbeille<button aria-label="Fermer" disabled={busy} onClick={()=>open('')}><X/></button></h2>
+ {!trash.length&&<p>La corbeille est vide.</p>}
+ {trash.map(p=><div key={p.id} className="row"><span>{p.name}<small>{place(p)} · Quantité {p.qty}</small></span>
+ <button disabled={busy} onClick={()=>recycle(p,'restore')}><Undo2/> Restaurer</button></div>)}
+ </>:modal==='remove'?<>
+ <h2>Supprimer cette fiche ?</h2>
+ <strong>{current.name} · {place(current)}</strong>
+ <p>La fiche et son stock ({current.qty} unités) quitteront l’inventaire. Vous pourrez les restaurer depuis la corbeille. Le journal sera conservé.</p>
+ <div className="actions"><button disabled={busy} onClick={()=>open('')}>Annuler</button>
+ <button className="primary" disabled={busy} onClick={()=>recycle(current,'remove')}><Trash2/> Supprimer</button></div>
+ </>:<form onSubmit={save}><h2>{modal==='add'?'Nouvelle référence':current.name}<button type="button" aria-label="Fermer" disabled={busy} onClick={()=>{open('');fail('')}}><X/></button></h2>
  <div className="fields">{modal==='add'?Object.entries(labels).map(([k,v])=>{
  const numeric=['threshold','qty'].includes(k),required=numeric||['name','category','box','drawer'].includes(k)
  return <label key={k}>{v}{required?' *':''}<input name={k} required={required} maxLength={150} type={numeric?'number':'text'} defaultValue={numeric?0:''} min="0" max="1000000000"/></label>}):
  <><label>Mouvement<select name="sign"><option value="1">Entrée</option><option value="-1">Sortie</option></select></label><label>Quantité<input type="number" min="1" defaultValue="1" name="amount" required/></label><label>Motif<input name="reason" maxLength={150} required/></label></>}</div>
- {error&&<p role="alert">{error}</p>}<button disabled={busy} className="primary">Confirmer</button></form></dialog>}
+ {error&&<p role="alert">{error}</p>}<button disabled={busy} className="primary">Confirmer</button></form>}</dialog>}
  </>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

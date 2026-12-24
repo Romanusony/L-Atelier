@@ -6,10 +6,12 @@ import {seed} from './demo.mjs'
 
 const demo=process.argv.includes('--demo')
 app.setName('L’Atelier')
+if(process.platform==='win32') app.setAppUserModelId('fr.atelier.electronique')
 await app.whenReady()
 const db=openStore(demo?':memory:':join(app.getPath('userData'),'atelier.sqlite'))
 if(demo) seed(db)
 const win=new BrowserWindow({width:1320,height:875,minWidth:1000,minHeight:700,
+  icon:fileURLToPath(new URL('../../dist/atelier.ico',import.meta.url)),
   backgroundColor:'#f6f3eb',autoHideMenuBar:true,
   webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,
     preload:fileURLToPath(new URL('../preload/index.cjs',import.meta.url))}})

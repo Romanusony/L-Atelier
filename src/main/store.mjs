@@ -15,11 +15,17 @@ export function openStore(path) {
   db.exec('PRAGMA foreign_keys=ON; PRAGMA recursive_triggers=ON')
   if (!db.prepare('PRAGMA user_version').get().user_version)
     db.exec(readFileSync(new URL('./db/001.sql',import.meta.url),'utf8'))
+  if (db.prepare('PRAGMA user_version').get().user_version===1)
+    db.exec(readFileSync(new URL('./db/002.sql',import.meta.url),'utf8'))
   db.exec(`CREATE TABLE IF NOT EXISTS primary_bin(
     part_id INTEGER PRIMARY KEY REFERENCES part, location_id INTEGER NOT NULL REFERENCES location
   ) STRICT`)
   function snapshot(){
     return {
+      trash: db.prepare(`SELECT p.id,p.name,l.box,l.drawer,l.slot,COALESCE(SUM(m.delta),0) qty
+        FROM trash t JOIN part p ON p.id=t.part_id JOIN primary_bin b ON b.part_id=p.id
+        JOIN location l ON l.id=b.location_id LEFT JOIN movement m ON m.part_id=p.id
+        GROUP BY p.id ORDER BY t.removed_at DESC,p.id DESC`).all(),
       parts: db.prepare(`SELECT p.id,p.name,p.category,p.footprint,p.maker,p.mpn,p.lcsc,p.threshold,s.qty,l.box,l.drawer,l.slot
         FROM part p JOIN stock s USING(id) JOIN primary_bin b ON b.part_id=p.id
         JOIN location l ON l.id=b.location_id ORDER BY p.id DESC`).all(),
@@ -41,6 +47,12 @@ export function openStore(path) {
         db.prepare('INSERT INTO primary_bin VALUES(?,?)').run(id,bin)
         delta=number(qty)
         reason='Stock initial'
+      }else if(action.type==='remove'||action.type==='restore'){
+        id=number(action.id,1)
+        const result=action.type==='remove'
+          ? db.prepare('INSERT INTO trash(part_id) SELECT id FROM stock WHERE id=? AND qty=?').run(id,action.qty)
+          : db.prepare('DELETE FROM trash WHERE part_id=?').run(id)
+        if(!result.changes) throw Error('Fiche modifiée ou introuvable')
       }else if(action.type==='move'){
         id=number(action.id,1)
         bin=db.prepare('SELECT location_id FROM primary_bin WHERE part_id=?').get(id)?.location_id

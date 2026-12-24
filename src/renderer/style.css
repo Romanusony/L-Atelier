@@ -7,7 +7,11 @@ nav,button,nav strong,nav span,.heading,h2,.filters,.filters label,.row,.stats s
 nav{height:78px;gap:12px}
 svg{width:19px;height:19px}
 nav strong{font-size:23px;margin-right:5%;letter-spacing:-.7px}
-nav strong svg{color:#ffb579;width:34px;height:34px}
+.remove{width:100%;margin-top:6px;color:#963819}
+.remove:hover{background:#fbe9de}
+.actions{display:flex;justify-content:flex-end;gap:12px;margin-top:24px}
+dialog{overflow-wrap:anywhere;line-height:1.5}
+.filters button:hover{border-color:var(--green)}
 nav span{margin-left:auto;color:#d1e8d8;font-size:14px}
 button,input,select{font:inherit;color:inherit;border:0;background:transparent}
 button{cursor:pointer;font-weight:600;justify-content:center;padding:12px 16px;border-radius:8px;transition:background .15s}

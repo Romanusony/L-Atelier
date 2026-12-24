@@ -8,6 +8,8 @@ Avec Node.js 24 ou 26 et npm, exécuter `npm ci` après clonage puis `npm run de
 - `npm run build` vérifie TypeScript et compile le rendu React.
 - `npm test` teste SQLite sur données fictives.
 
-Ajout de références, recherche, alertes, entrées et sorties confirmées, journal des 50 derniers mouvements. Une case par référence dans cette version. Sauvegarde intégrée et installateur encore à venir. Privilégier la démo pour les essais.
+Dans Inventaire, sélectionner une référence puis « Supprimer la fiche » et confirmer. La corbeille permet de restaurer la quantité et l’emplacement. Le journal reste intact. Pour retirer quelques pièces seulement, utiliser « Ajuster le stock » puis « Sortie ».
+
+Une case par référence dans cette version. Sauvegarde intégrée et installateur encore à venir. Privilégier la démo pour les essais. Sous PowerShell, utiliser `npm.cmd run demo` si les scripts PowerShell sont désactivés.
 
 [Architecture](docs/architecture.md) · [Étude JLCPCB](docs/catalogue.md) · [Suivi](SUIVI.md)
