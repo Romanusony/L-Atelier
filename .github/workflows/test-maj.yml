@@ -1,0 +1,23 @@
+name: Test réel de mise à jour Windows
+on:
+  push:
+    branches: ['test/atelier-001-002-my1pndn6']
+    paths: ['scripts/upgrade-windows.cjs']
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    if: github.event.repository.private == true && github.repository == 'Romanusony/L-Atelier'
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Tester les deux installateurs publiés
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/upgrade-windows.cjs
