@@ -10,6 +10,10 @@ Avec Node.js 24 ou 26 et npm, exécuter `npm ci` après clonage puis `npm run de
 
 Dans Inventaire, sélectionner une référence puis « Supprimer la fiche » et confirmer. La corbeille permet de restaurer la quantité et l’emplacement. Le journal reste intact. Pour retirer quelques pièces seulement, utiliser « Ajuster le stock » puis « Sortie ».
 
-Une case par référence dans cette version. Sauvegarde intégrée et installateur encore à venir. Privilégier la démo pour les essais. Sous PowerShell, utiliser `npm.cmd run demo` si les scripts PowerShell sont désactivés.
+Une case par référence. Copie automatique avant migration de la base versionnée. La restauration générale reste manuelle. Privilégier la démo pour les essais. Sous PowerShell, utiliser `npm.cmd run demo` si les scripts PowerShell sont désactivés.
+
+Projets permet de créer une BOM, de réserver, de libérer et d’assembler après confirmation. Catalogue composants importe des offres autorisées hors ligne. Voir les [formats CSV et SQLite](docs/catalogue.md). Paramètres regroupe les mises à jour privées de la version installée.
+
+`npm.cmd run release:prepare` teste puis prépare l’installateur NSIS et les fichiers de mise à jour dans release, sans publication. Lire la [procédure Windows et signature](docs/windows.md) avant diffusion.
 
 [Architecture](docs/architecture.md) · [Étude JLCPCB](docs/catalogue.md) · [Suivi](SUIVI.md)

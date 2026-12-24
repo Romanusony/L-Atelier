@@ -1,15 +1,25 @@
 import {useEffect,useState,type FormEvent} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Trash2,Undo2,LayoutDashboard,Boxes,History,Plus,Search,ArrowRight,Cpu,PackageOpen,TriangleAlert,MapPin,HardDrive,X,SlidersHorizontal} from 'lucide-react'
+import {Folders,BookOpen,Settings} from 'lucide-react'
+import {Workshop,type Offer,type Project} from './Workshop'
+import {Updates,type Update} from './Updates'
 import './style.css'
 
-type Part={id:number,name:string,category:string,mpn:string,lcsc:string,footprint:string,maker:string,qty:number,threshold:number,box:string,drawer:string,slot:string}
+export type Part={held:number,id:number,name:string,category:string,mpn:string,lcsc:string,footprint:string,maker:string,qty:number,threshold:number,box:string,drawer:string,slot:string}
 type Removed=Pick<Part,'id'|'name'|'qty'|'box'|'drawer'|'slot'>
-type Data={demo:boolean,parts:Part[],trash:Removed[],history:{id:number,name:string,delta:number,reason:string,created_at:string}[]}
-declare global { interface Window {atelier:{read():Promise<Data>,save(action:unknown):Promise<{id:number,error?:string}>}} }
+export type Data={offers:Offer[],projects:Project[],demo:boolean,parts:Part[],trash:Removed[],history:{id:number,name:string,delta:number,reason:string,created_at:string}[]}
+declare global { interface Window {atelier:{
+ preview(type:string,text:string):Promise<{rows:Offer[],error?:string}>
+ exportBom(id:number):Promise<string>
+ catalogFile():Promise<Offer[]|null>
+ official(link:string):Promise<void>
+ update(action:string,confirmed?:boolean):Promise<Update>
+ onUpdate(cb:(s:Update)=>void):()=>void
+ read():Promise<Data>,save(action:unknown):Promise<{id:number,error?:string}>}} }
 const place=(p:Removed)=>[p.box,p.drawer,p.slot].filter(Boolean).join(' · ')
 const low=(p:Part)=>p.qty<=p.threshold
-const pages=['Tableau de bord','Inventaire','Journal']
+const pages=['Tableau de bord','Inventaire','Journal','Projets','Catalogue composants','Paramètres']
 const labels={name:'Nom du composant',category:'Catégorie',maker:'Fabricant',footprint:'Boîtier',mpn:'Référence fabricant',lcsc:'Référence LCSC',box:'Boîte',drawer:'Tiroir',slot:'Compartiment',threshold:'Seuil d’alerte',qty:'Stock initial'}
 function App(){
  const [data,set]=useState<Data>(),[page,go]=useState(0),[filter,search]=useState(''),[alerts,toggle]=useState(false)
@@ -27,7 +37,7 @@ function App(){
  }
  const list=(alerts?warnings:parts).filter(p=>[p.name,p.maker,p.category,p.mpn,p.lcsc,p.footprint,place(p)].join(' ').toLowerCase().includes(filter.trim().toLowerCase()))
  const current=list.find(p=>p.id===selected)??list[0]
- function navigate(n:number,id=0){go(n);select(id);search('');toggle(false)}
+ function navigate(n:number,id=0){fail('');go(n);select(id);search('');toggle(false)}
  async function recycle(item:Removed,type:'remove'|'restore'){
   if(busy)return
   lock(true);fail('')
@@ -35,7 +45,7 @@ function App(){
    const result=await window.atelier.save({type,id:item.id,qty:item.qty})
    const next=await window.atelier.read()
    open('');set(next)
-   if(result.error){fail('La fiche a changé. Vérifiez le stock avant de réessayer.');return}
+   if(result.error){fail(result.error);return}
    if(type==='restore')navigate(1,item.id)
    else {
     const index=list.indexOf(current)
@@ -60,9 +70,11 @@ function App(){
  {history.slice(0,page===0?5:50).map(m=><div className="row" key={m.id}><span>{m.name}<small>{m.reason} · {new Date(m.created_at.replace(' ','T')+'Z').toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</small></span><b className={m.delta<0?'alert':''}>{m.delta>0?'+':''}{m.delta}</b></div>)}
  {!history.length&&<p>Les entrées et sorties apparaîtront ici.</p>}</section>
  return <>
- <header><nav><strong><img src="./atelier.svg" width="40" height="40" alt=""/> L’Atelier</strong>{[LayoutDashboard,Boxes,History].map((Icon,j)=><button key={j} className={j===page?'active':''} onClick={()=>navigate(j)}><Icon/>{pages[j]}</button>)}<span><HardDrive/>{demo?'Démo temporaire':'Stock local'}</span></nav></header>
+ <header><nav><strong><img src="./atelier.svg" width="40" height="40" alt=""/> L’Atelier</strong>{[LayoutDashboard,Boxes,History,Folders,BookOpen,Settings].map((Icon,j)=><button key={j} className={j===page?'active':''} onClick={()=>navigate(j)}><Icon/>{pages[j]}</button>)}<span><HardDrive/>{demo?'Démo temporaire':'Stock local'}</span></nav></header>
  <main>
- <div className="heading"><h1>{pages[page]}</h1><button className="primary" onClick={()=>open('add')}><Plus/> Ajouter un composant</button></div>
+ <div className="heading"><h1>{pages[page]}</h1>{page<3&&<button className="primary" onClick={()=>open('add')}><Plus/> Ajouter un composant</button>}</div>
+ <Updates settings={page===5}/>
+ {(page===3||page===4)&&<Workshop key={page} data={data} catalog={page===4} refresh={set} navigate={navigate}/>}
  {error&&!modal&&<p role="alert">{error}</p>}
  {page===0&&<>
  <div className="stats">{[PackageOpen,Cpu,MapPin,TriangleAlert].map((Icon,j)=><button key={j} onClick={()=>{navigate(1);toggle(j===3)}}>
@@ -85,6 +97,7 @@ function App(){
  {current&&<section className="detail"><div className="illustration"><Cpu/></div><h2>{current.name}</h2><p>{current.category}</p>
  {(['maker','mpn','lcsc','footprint'] as const).map(k=><div className="row" key={k}>{labels[k]}<b>{current[k]||'—'}</b></div>)}
  <div className="row">Emplacement<b>{place(current)}</b></div><div className="row">Stock personnel<b>{current.qty} pièces</b></div>
+ <div className="row">Réservé aux projets<b>{current.held} pièces</b></div>
  <button className="primary" onClick={()=>open('move')}><SlidersHorizontal/> Ajuster le stock</button>
  <button className="remove" onClick={()=>{fail('');open('remove')}}><Trash2/> Supprimer la fiche</button></section>}</div></>}
  </main>
@@ -97,9 +110,9 @@ function App(){
  </>:modal==='remove'?<>
  <h2>Supprimer cette fiche ?</h2>
  <strong>{current.name} · {place(current)}</strong>
- <p>La fiche et son stock ({current.qty} unités) quitteront l’inventaire. Vous pourrez les restaurer depuis la corbeille. Le journal sera conservé.</p>
+ <p>La fiche et son stock ({current.qty} unités) quitteront l’inventaire. Vous pourrez les restaurer depuis la corbeille. Le journal sera conservé.</p>{current.held>0&&<p role="alert">Libérez les réservations avant suppression.</p>}
  <div className="actions"><button disabled={busy} onClick={()=>open('')}>Annuler</button>
- <button className="primary" disabled={busy} onClick={()=>recycle(current,'remove')}><Trash2/> Supprimer</button></div>
+ <button className="primary" disabled={busy||current.held>0} onClick={()=>recycle(current,'remove')}><Trash2/> Supprimer</button></div>
  </>:<form onSubmit={save}><h2>{modal==='add'?'Nouvelle référence':current.name}<button type="button" aria-label="Fermer" disabled={busy} onClick={()=>{open('');fail('')}}><X/></button></h2>
  <div className="fields">{modal==='add'?Object.entries(labels).map(([k,v])=>{
  const numeric=['threshold','qty'].includes(k),required=numeric||['name','category','box','drawer'].includes(k)

@@ -21,3 +21,11 @@ Le premier client Electron utilise src/main/store.mjs et une table primary_bin p
 - CSV en zone temporaire avec aperçu, association des colonnes et erreurs par ligne. Tester séparateurs, décimales, doublons, exports protégés contre les formules et variantes KiCad, Proteus et EasyEDA.
 - Montants en millionièmes d’unité monétaire. Séparer les devises, signaler les prix inconnus. Prévoir des lignes d’achat manuelles ou issues de manques et une réception liée aux mouvements, sans commande.
 - Sauvegarde prévue par copie SQLite cohérente avec écritures suspendues, pièces jointes et manifeste versionné. Restaurer en zone temporaire, contrôler intégrité, chemins et références, conserver une copie de retour avant remplacement. Tester coupures et restauration sur profil vierge.
+
+## Implémentation 003
+
+Les tables project et bom sont étendues sans effacer les lignes existantes. Avant de migrer une base versionnée antérieure à 003, VACUUM INTO produit une copie cohérente horodatée à côté du fichier original. Si la copie échoue, l’ouverture est interrompue. Une version future est refusée.
+
+Les actions de projet relisent la révision sous BEGIN IMMEDIATE. La vue available décompte les réservations de tous les projets. Deux déclencheurs empêchent une sortie manuelle ou une mise en corbeille qui les invaliderait. Une réservation porte sur la BOM entière pour un exemplaire. Un assemblage produit une clé de lot et un mouvement par ligne. Le lot verrouille la BOM jusqu’à une annulation par contre-écritures. Restaurer au préalable toute fiche concernée qui serait en corbeille.
+
+Les images sont intégrées à la base du profil, limitées à 1 Mo dans le formulaire. Le catalogue importé est conservé dans la table offer de la même base. La source SQLite externe reste en lecture seule. La recherche locale utilise l’instantané en mémoire. Pour des volumes importants, déplacer la recherche vers des requêtes paginées et un worker. Les échanges de mise à jour et l’ouverture de liens passent par le processus principal. Voir [Windows](windows.md).

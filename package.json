@@ -7,18 +7,27 @@
     "build": "tsc --noEmit && vite build --base=./",
     "start": "npm run build && electron .",
     "demo": "npm run build && electron . --demo",
-    "test": "node --test"
+    "test": "node --test",
+    "test:update": "electron scripts/update-local.cjs",
+    "test:electron": "npm run build && electron scripts/smoke.cjs",
+    "dist:win": "node scripts/check-release.mjs --before && npm run build && electron-builder --config electron-builder.cjs --win nsis --x64 --publish never && npm run release:update",
+    "release:update": "node scripts/check-release.mjs",
+    "release:prepare": "npm test && npm run dist:win"
   },
   "dependencies": {
+    "csv-parse": "^6.2.1",
+    "electron-updater": "^6.8.11",
     "lucide-react": "1.96.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "semver": "^7.8.6"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "electron": "45.8.2",
+    "electron-builder": "^26.18.0",
     "typescript": "7.1.2",
     "vite": "8.4.6"
   }

@@ -4,5 +4,18 @@
 - Electron, React, TypeScript, SQLite. npm.cmd run demo en mémoire, npm.cmd start sur base locale. Lanceur CommonJS, isolation Electron active, logo SVG et icône Windows ICO.
 - Migration 002 et corbeille réversible. Cinq tests réussis, suppression et restauration validées sur données fictives dans Electron.
 - Tableau de bord, recherche, seuils, ajout, mouvements confirmés, journal récent. Compilation et quatre tests réussis. Navigation et sortie de stock vérifiées dans Electron.
-- Prochaine étape : édition des fiches, corrections traçables, sauvegarde et restauration avant données réelles, emplacements multiples, puis projets/BOM, CSV et calculateurs. Tester les imports et le fonctionnement hors ligne après installation.
-- Achats, catalogue autorisé, thèmes, installateur, QR et mises à jour restent à faire. Voir docs/catalogue.md avant tout téléchargement.
+- À poursuivre après cette livraison · édition des fiches d’inventaire, corrections, sauvegarde et restauration générales, emplacements multiples, calculateurs, achats, thèmes et QR.
+
+## Projets, catalogue et mises à jour Windows
+
+- Étape 1 · Inspection de main propre, choix NSIS, migration 003 et adaptateurs locaux. API distante désactivée. Dépendances d’exécution installées, générateur verrouillé uniquement.
+- Étape 2 · Transactions BOM et projets, instantané avant migration, contrôle de révision et journal des assemblages avec annulation.
+- Étape 3 · IPC contrôlé, aperçu CSV et service de mise à jour privée, vérification SHA-512 avant installation.
+- Étape 4 · Navigation D, fiches, filtres, confirmations, aperçus et paramètres de mise à jour en français.
+- Étape 5 · Test graphique Electron réussi en mémoire. Générateur installé, configuration NSIS x64, notes, contrôle des artefacts et workflow sur tag sans publication.
+- Étape 6 · 13 tests réussis, première génération NSIS et vérification du manifeste réussies. Test du vrai NsisUpdater en boucle locale vers 99.0.0 fictive, téléchargement vérifié sans exécution. Correction des paliers sur changement de quantité et conservation du MPN.
+- Étape 7 · npm run release:prepare réussi, 13/13 tests et compilation TypeScript/Vite, deux avertissements lucide-react. Parcours Electron final réussi, contenu ASAR contrôlé. Installateur local 0.0.1 x64 non signé, fichier de blocs et latest.yml validés. Documentation dans docs/windows.md et docs/catalogue.md.
+- En attente · certificat et premier déploiement signé, accès privé fourni au lancement, essai réel entre deux installations, exécution du workflow après accord. Aucune publication, synchronisation ou utilisation de données personnelles. API JLCPCB bloquée en attente de droits. Une BOM correspond à un exemplaire avec réservation complète.
+- Étape 8 · Dépôt GitHub privé vérifié, aucune Release ni tag distant au départ. Classement des artefacts existants dans release/v0.0.1 et préparation du dossier indépendant mise-a-jour.
+- Étape 9 · Publication privée v0.0.1 autorisée. 14 tests réussis, build validé, SHA-512 vérifié. Le script release:update actualise uniquement la copie de diffusion. Aucun certificat configuré.
+- Étape 10 · GitHub refuse la création du workflow avec les droits disponibles. Modèle conservé dans docs/windows.yml pour activation ultérieure. Diffusion de la version Windows par artefacts locaux vérifiés, sans changement des permissions.

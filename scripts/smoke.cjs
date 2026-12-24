@@ -1,0 +1,43 @@
+const {app,BrowserWindow}=require('electron')
+const {mkdtempSync}=require('node:fs')
+const {join}=require('node:path')
+app.setPath('userData',mkdtempSync(join(app.getPath('temp'),'atelier-demo-')))
+process.argv.push('--demo')
+async function scenario(){
+ const pause=()=>new Promise(resolve=>setTimeout(resolve,130))
+ const click=async text=>{
+  const button=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text)
+  if(!button)throw Error(text+' introuvable')
+  button.click()
+  await pause()
+ }
+ await pause()
+ await click('Projets')
+ await click('Nouveau projet')
+ document.querySelector('[name=name]').value='Essai fictif'
+ await click('Confirmer')
+ await click('Ajouter une ligne')
+ document.querySelector('[name=ref]').selectedIndex=1
+ await click('Confirmer')
+ await click('Réserver')
+ await click('Confirmer')
+ await click('Assembler')
+ await click('Confirmer')
+ await click('Annuler l’assemblage')
+ await click('Confirmer')
+ await click('Catalogue composants')
+ await click('Saisie manuelle')
+ for(const [k,v] of Object.entries({lcsc:'C987654',category:'Essai',name:'Puce fictive',date:'2026-01-01',source:'Fiction'}))document.querySelector('[name='+k+']').value=v
+ await click('Confirmer')
+ await click('Ajouter à une BOM')
+ await click('Confirmer')
+ await click('Paramètres')
+ const data=await window.atelier.read()
+ if(!data.demo||data.projects[0].lines.length!==2||data.parts[0].qty!==7||!document.body.innerText.includes('Mises à jour'))throw Error('État final incorrect')
+ return 'Parcours Electron validé'
+}
+import('../src/main/app.mjs').then(async()=>{
+ const win=BrowserWindow.getAllWindows()[0]
+ console.log(await win.webContents.executeJavaScript('('+scenario.toString()+')()'))
+ win.close()
+}).catch(err=>{console.error(err);app.exit(1)})
