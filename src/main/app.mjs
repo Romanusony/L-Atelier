@@ -1,7 +1,7 @@
 import {adapters,official} from './catalog.mjs'
 import {importBom,exportBom} from './projects.mjs'
-import {updates} from './updates.mjs'
-import {app,BrowserWindow,ipcMain,dialog,shell} from 'electron'
+import {vault,privateUpdates} from './private-access.mjs'
+import {app,BrowserWindow,ipcMain,dialog,shell,safeStorage} from 'electron'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {openStore} from './store.mjs'
@@ -53,18 +53,16 @@ ipcMain.handle('official',(e,url)=>{
  return shell.openExternal(official(url))
 })
 const installed=app.isPackaged&&process.platform==='win32'&&!demo
-let engine
-if(installed&&access){
- const {default:updater}=await import('electron-updater')
- engine=updater.autoUpdater
- // Passer le secret dédié directement évite la priorité de GH_TOKEN dans le fournisseur privé.
- engine.setFeedURL({provider:'github',owner:'Romanusony',repo:'L-Atelier',token:access})
-}
-const update=updates(engine,app.getVersion(),state=>{
- if(!win.isDestroyed())win.webContents.send('update-state',state)
-},!installed?'Disponible dans la version Windows installée.':!access?'Accès privé non configuré. Le travail hors ligne reste disponible.':'')
+const updater=installed?(await import('electron-updater')).default:null
+const {command:update,configure}=await privateUpdates({
+ current:app.getVersion(),external:access,
+ store:installed?vault(app.getPath('userData'),safeStorage):null,
+ createEngine:token=>new updater.NsisUpdater({provider:'github',owner:'Romanusony',repo:'L-Atelier',token}),
+ notify:state=>{if(!win.isDestroyed())win.webContents.send('update-state',state)}
+})
 ipcMain.handle('update',(e,action,confirmed)=>{check(e);return update(action,confirmed)})
-if(engine){
+ipcMain.handle('update-access',(e,action,value)=>{check(e);return configure(action,value)})
+if(installed){
  win.webContents.once('did-finish-load',()=>update('check'))
  setInterval(()=>update('check'),12*3600_000).unref()
 }

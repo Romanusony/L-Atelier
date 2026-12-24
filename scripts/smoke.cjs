@@ -12,6 +12,12 @@ async function scenario(){
   await pause()
  }
  await pause()
+ await click('Inventaire')
+ await click('Modifier la fiche')
+ document.querySelector('[name=price]').value='1,03'
+ document.querySelector('[name=value]').value='Essai fictif'
+ await click('Confirmer')
+ if((await window.atelier.read()).parts[0].unit_micros!==1030000)throw Error('Édition non enregistrée')
  await click('Projets')
  await click('Nouveau projet')
  document.querySelector('[name=name]').value='Essai fictif'

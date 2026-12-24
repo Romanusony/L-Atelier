@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('atelier',{
   exportBom:id=>ipcRenderer.invoke('export-bom',id),
   official:url=>ipcRenderer.invoke('official',url),
   update:(action,confirmed)=>ipcRenderer.invoke('update',action,confirmed),
+  updateAccess:(action,value)=>ipcRenderer.invoke('update-access',action,value),
   onUpdate:callback=>{
     const handler=(_,state)=>callback(state)
     ipcRenderer.on('update-state',handler)

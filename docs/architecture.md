@@ -29,3 +29,9 @@ Les tables project et bom sont étendues sans effacer les lignes existantes. Ava
 Les actions de projet relisent la révision sous BEGIN IMMEDIATE. La vue available décompte les réservations de tous les projets. Deux déclencheurs empêchent une sortie manuelle ou une mise en corbeille qui les invaliderait. Une réservation porte sur la BOM entière pour un exemplaire. Un assemblage produit une clé de lot et un mouvement par ligne. Le lot verrouille la BOM jusqu’à une annulation par contre-écritures. Restaurer au préalable toute fiche concernée qui serait en corbeille.
 
 Les images sont intégrées à la base du profil, limitées à 1 Mo dans le formulaire. Le catalogue importé est conservé dans la table offer de la même base. La source SQLite externe reste en lecture seule. La recherche locale utilise l’instantané en mémoire. Pour des volumes importants, déplacer la recherche vers des requêtes paginées et un worker. Les échanges de mise à jour et l’ouverture de liens passent par le processus principal. Voir [Windows](windows.md).
+
+## Migration 004 et édition des fiches
+
+Avant de changer de version de schéma, la base versionnée est copiée par VACUUM INTO à côté du fichier actif. Le journal conserve le nom disponible à la migration pour les mouvements antérieurs, puis celui de chaque nouvelle écriture. Les libellés historiques sont immuables. Après migration, la version 0.0.1 ne peut plus ouvrir la base 004. Pour un retour, préserver les données récentes et utiliser une copie antérieure adaptée dans un profil séparé.
+
+L’édition contrôle les informations initialement affichées sous transaction. Un changement de référence LCSC ou fabricant est bloqué si le composant figure dans une BOM. Modifier le prix de la fiche ne recalcule pas les lignes déjà enregistrées. Les quantités, réservations et emplacements restent séparés de l’édition descriptive.

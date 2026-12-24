@@ -1,12 +1,12 @@
 import {useEffect,useState,type FormEvent} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Trash2,Undo2,LayoutDashboard,Boxes,History,Plus,Search,ArrowRight,Cpu,PackageOpen,TriangleAlert,MapPin,HardDrive,X,SlidersHorizontal} from 'lucide-react'
-import {Folders,BookOpen,Settings} from 'lucide-react'
+import {Folders,BookOpen,Settings,Pencil} from 'lucide-react'
 import {Workshop,type Offer,type Project} from './Workshop'
 import {Updates,type Update} from './Updates'
 import './style.css'
 
-export type Part={held:number,id:number,name:string,category:string,mpn:string,lcsc:string,footprint:string,maker:string,qty:number,threshold:number,box:string,drawer:string,slot:string}
+export type Part={unit_micros:number|null,currency:string,value:string|null,specs:string|null,held:number,id:number,name:string,category:string,mpn:string,lcsc:string,footprint:string,maker:string,qty:number,threshold:number,box:string,drawer:string,slot:string}
 type Removed=Pick<Part,'id'|'name'|'qty'|'box'|'drawer'|'slot'>
 export type Data={offers:Offer[],projects:Project[],demo:boolean,parts:Part[],trash:Removed[],history:{id:number,name:string,delta:number,reason:string,created_at:string}[]}
 declare global { interface Window {atelier:{
@@ -15,12 +15,14 @@ declare global { interface Window {atelier:{
  catalogFile():Promise<Offer[]|null>
  official(link:string):Promise<void>
  update(action:string,confirmed?:boolean):Promise<Update>
+ updateAccess(action:'save'|'forget',value:string|boolean):Promise<string>
  onUpdate(cb:(s:Update)=>void):()=>void
  read():Promise<Data>,save(action:unknown):Promise<{id:number,error?:string}>}} }
 const place=(p:Removed)=>[p.box,p.drawer,p.slot].filter(Boolean).join(' · ')
 const low=(p:Part)=>p.qty<=p.threshold
 const pages=['Tableau de bord','Inventaire','Journal','Projets','Catalogue composants','Paramètres']
 const labels={name:'Nom du composant',category:'Catégorie',maker:'Fabricant',footprint:'Boîtier',mpn:'Référence fabricant',lcsc:'Référence LCSC',box:'Boîte',drawer:'Tiroir',slot:'Compartiment',threshold:'Seuil d’alerte',qty:'Stock initial'}
+const editable={name:labels.name,category:labels.category,maker:labels.maker,mpn:labels.mpn,lcsc:labels.lcsc,footprint:labels.footprint,threshold:labels.threshold,value:'Valeur',price:'Prix unitaire',currency:'Devise',specs:'Caractéristiques'}
 function App(){
  const [data,set]=useState<Data>(),[page,go]=useState(0),[filter,search]=useState(''),[alerts,toggle]=useState(false)
  const [selected,select]=useState(0),[modal,open]=useState(''),[error,fail]=useState(''),[busy,lock]=useState(false)
@@ -35,7 +37,7 @@ function App(){
   categories.set(p.category,(categories.get(p.category)??0)+p.qty)
   total+=p.qty
  }
- const list=(alerts?warnings:parts).filter(p=>[p.name,p.maker,p.category,p.mpn,p.lcsc,p.footprint,place(p)].join(' ').toLowerCase().includes(filter.trim().toLowerCase()))
+ const list=(alerts?warnings:parts).filter(p=>[p.name,p.maker,p.category,p.mpn,p.lcsc,p.footprint,p.value,p.specs,place(p)].join(' ').toLowerCase().includes(filter.trim().toLowerCase()))
  const current=list.find(p=>p.id===selected)??list[0]
  function navigate(n:number,id=0){fail('');go(n);select(id);search('');toggle(false)}
  async function recycle(item:Removed,type:'remove'|'restore'){
@@ -59,7 +61,7 @@ function App(){
   lock(true);fail('')
   const form=Object.fromEntries(new FormData(e.currentTarget))
   try{
-   const result=await window.atelier.save(modal==='add'?{...form,type:'add',qty:Number(form.qty),threshold:Number(form.threshold)}:
+   const result=await window.atelier.save(modal==='edit'?{...form,type:'edit',id:current.id,previous:current,threshold:Number(form.threshold)}:modal==='add'?{...form,type:'add',qty:Number(form.qty),threshold:Number(form.threshold)}:
     {type:'move',id:current.id,delta:Number(form.sign)*Number(form.amount),reason:form.reason})
    if(result.error){fail(result.error);return}
    open('');navigate(1,result.id)
@@ -96,9 +98,13 @@ function App(){
  {!list.length&&<p>Aucun composant à afficher.</p>}</section>
  {current&&<section className="detail"><div className="illustration"><Cpu/></div><h2>{current.name}</h2><p>{current.category}</p>
  {(['maker','mpn','lcsc','footprint'] as const).map(k=><div className="row" key={k}>{labels[k]}<b>{current[k]||'—'}</b></div>)}
+ {current.value&&<div className="row">Valeur<b>{current.value}</b></div>}
+ {current.specs&&<div className="row">Caractéristiques<b>{current.specs}</b></div>}
+ {current.unit_micros!=null&&<div className="row">Prix unitaire<b>{(current.unit_micros/1e6).toLocaleString('fr-FR',{maximumFractionDigits:6})} {current.currency}</b></div>}
  <div className="row">Emplacement<b>{place(current)}</b></div><div className="row">Stock personnel<b>{current.qty} pièces</b></div>
  <div className="row">Réservé aux projets<b>{current.held} pièces</b></div>
  <button className="primary" onClick={()=>open('move')}><SlidersHorizontal/> Ajuster le stock</button>
+ <button onClick={()=>{fail('');open('edit')}}><Pencil/> Modifier la fiche</button>
  <button className="remove" onClick={()=>{fail('');open('remove')}}><Trash2/> Supprimer la fiche</button></section>}</div></>}
  </main>
  {modal&&<dialog ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={e=>{e.preventDefault();if(!busy){open('');fail('')}}}>
@@ -113,8 +119,14 @@ function App(){
  <p>La fiche et son stock ({current.qty} unités) quitteront l’inventaire. Vous pourrez les restaurer depuis la corbeille. Le journal sera conservé.</p>{current.held>0&&<p role="alert">Libérez les réservations avant suppression.</p>}
  <div className="actions"><button disabled={busy} onClick={()=>open('')}>Annuler</button>
  <button className="primary" disabled={busy||current.held>0} onClick={()=>recycle(current,'remove')}><Trash2/> Supprimer</button></div>
- </>:<form onSubmit={save}><h2>{modal==='add'?'Nouvelle référence':current.name}<button type="button" aria-label="Fermer" disabled={busy} onClick={()=>{open('');fail('')}}><X/></button></h2>
- <div className="fields">{modal==='add'?Object.entries(labels).map(([k,v])=>{
+ </>:<form onSubmit={save}><h2>{modal==='add'?'Nouvelle référence':modal==='edit'?'Modifier la fiche':current.name}<button type="button" aria-label="Fermer" disabled={busy} onClick={()=>{open('');fail('')}}><X/></button></h2>
+ {modal==='edit'&&<p>Le stock et l’emplacement restent inchangés. Le prix sert aux nouvelles lignes de BOM sans tarif catalogue.</p>}
+ <div className="fields">{modal==='edit'?Object.entries(editable).map(([k,label])=>{
+ const initial=k==='price'?(current.unit_micros==null?'':current.unit_micros/1e6):current[k as keyof Part]??''
+ const required=['name','category','threshold','currency'].includes(k)
+ return <label key={k} className={k==='specs'?'wide':''}>{label}{required?' *':''}
+ <input name={k} required={required} defaultValue={initial} maxLength={k==='specs'?1000:k==='currency'?3:150} type={k==='threshold'?'number':'text'} min="0" max="1000000000"/></label>
+ }):modal==='add'?Object.entries(labels).map(([k,v])=>{
  const numeric=['threshold','qty'].includes(k),required=numeric||['name','category','box','drawer'].includes(k)
  return <label key={k}>{v}{required?' *':''}<input name={k} required={required} maxLength={150} type={numeric?'number':'text'} defaultValue={numeric?0:''} min="0" max="1000000000"/></label>}):
  <><label>Mouvement<select name="sign"><option value="1">Entrée</option><option value="-1">Sortie</option></select></label><label>Quantité<input type="number" min="1" defaultValue="1" name="amount" required/></label><label>Motif<input name="reason" maxLength={150} required/></label></>}</div>

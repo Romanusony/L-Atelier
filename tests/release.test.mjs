@@ -26,6 +26,8 @@ test('Archives indépendantes et maintien de la mise à jour après échec',t=>{
  assert.equal(run(),0)
  assert.notEqual(run('--before'),0)
  const second=stage('0.2.0')
+ assert.equal(run('--archive-only'),0)
+ assert.match(readFileSync(join(cwd,'release','mise-a-jour','latest.yml'),'utf8'),/version: 0.1.0/)
  writeFileSync(second,'erreur')
  assert.notEqual(run(),0)
  const current=()=>readFileSync(join(cwd,'release','mise-a-jour','latest.yml'),'utf8')

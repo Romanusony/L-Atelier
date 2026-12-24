@@ -99,7 +99,7 @@ test('Migration 002 conservatrice avec copie SQLite lisible',t=>{
  const db=openStore(path)
  assert.equal(db.snapshot().projects[0].lines[0].qty,4)
  db.close()
- const copy=new DatabaseSync(join(dir,readdirSync(dir).find(n=>n.includes('avant-v3'))),{readOnly:true})
+ const copy=new DatabaseSync(join(dir,readdirSync(dir).find(n=>n.includes('avant-v4'))),{readOnly:true})
  assert.equal(copy.prepare('PRAGMA user_version').get().user_version,2)
  assert.equal(copy.prepare('SELECT name FROM project').get().name,'Ancien')
  copy.close()
@@ -119,4 +119,48 @@ test('Lecture seule SQLite et recherche locale après fermeture',t=>{
  const offline=openStore(join(dir,'cache.sqlite'))
  assert.equal(searchOffers(offline.snapshot().offers,'puce')[0].stock,'500')
  offline.close()
+})
+
+test('Édition sans mouvement, montant exact, fiche périmée et référence liée',t=>{
+ const {db,get,act}=setup(t)
+ const before=db.snapshot()
+ const previous=before.parts[0]
+ const edit={...previous,type:'edit',previous,name:'Capteur fictif',threshold:9,price:'1,000001',currency:'EUR',value:'3 V',specs:'Essai'}
+ assert.throws(()=>db.change({...edit,price:'-5'}))
+ db.change(edit)
+ const after=db.snapshot()
+ assert.deepEqual(after.history,before.history)
+ assert.equal(after.parts[0].qty,5)
+ assert.equal(after.parts[0].name,edit.name)
+ assert.equal(after.parts[0].threshold,9)
+ assert.throws(()=>db.change(edit),/modifiée/)
+ act('line',{part:1,qty:3})
+ assert.equal(get().lines[0].price,1000001)
+ act('reserve')
+ assert.throws(()=>db.change({...edit,previous:after.parts[0],lcsc:'C111111'}),/verrouillées/)
+ assert.equal(db.snapshot().parts[0].held,3)
+})
+
+test('Migration 003 vers 004 et noms historiques après changement de fiche',t=>{
+ const dir=temp(t),path=join(dir,'ancien.sqlite')
+ const old=new DatabaseSync(path)
+ for(const n of ['001','002','003'])old.exec(readFileSync('src/main/db/'+n+'.sql','utf8'))
+ old.exec(`CREATE TABLE primary_bin(part_id INTEGER PRIMARY KEY,location_id INTEGER);
+ INSERT INTO part(name,category) VALUES('Avant','Essai');
+ INSERT INTO location(box,drawer,slot) VALUES('A','1','');
+ INSERT INTO primary_bin VALUES(1,1);
+ INSERT INTO project(name,kind,status) VALUES('Projet','Test','Prévu');
+ INSERT INTO movement(part_id,location_id,delta,reason,operation_key,project_id) VALUES(1,1,2,'Essai','m1',1)`)
+ old.close()
+ const db=openStore(path)
+ try{
+  const previous=db.snapshot().parts[0]
+  db.change({...part,type:'edit',id:1,previous,name:'Après',value:'',specs:'',price:'',currency:'EUR'})
+  db.change({type:'move',id:1,delta:1,reason:'Essai'})
+  const result=db.snapshot()
+  assert.deepEqual(result.history.map(m=>m.name),['Après','Avant'])
+  assert.equal(result.projects[0].movements[0].name,'Avant')
+  assert.equal(result.parts[0].qty,3)
+  assert(readdirSync(dir).some(f=>f.includes('avant-v4')))
+ }finally{db.close()}
 })

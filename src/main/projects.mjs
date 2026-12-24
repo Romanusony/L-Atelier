@@ -27,7 +27,7 @@ export function workspace(db){
  return {
   offers:db.prepare('SELECT * FROM offer ORDER BY code').all().map(r=>({...JSON.parse(r.payload),synced:r.synced})),
   projects:db.prepare('SELECT * FROM project ORDER BY id DESC').all().map(p=>({...p,lines:lines(db,p.id),
-   movements:db.prepare('SELECT m.*,p.name FROM movement m JOIN part p ON p.id=m.part_id WHERE project_id=? ORDER BY m.id DESC').all(p.id)}))
+   movements:db.prepare('SELECT m.*,p.name FROM movement m JOIN movement_label p ON p.movement_id=m.id WHERE project_id=? ORDER BY m.id DESC').all(p.id)}))
  }
 }
 export function projectAction(db,a){

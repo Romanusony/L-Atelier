@@ -17,3 +17,5 @@ Projets permet de créer une BOM, de réserver, de libérer et d’assembler apr
 `npm.cmd run release:prepare` teste puis prépare l’installateur NSIS et les fichiers de mise à jour dans release, sans publication. Lire la [procédure Windows et signature](docs/windows.md) avant diffusion.
 
 [Architecture](docs/architecture.md) · [Étude JLCPCB](docs/catalogue.md) · [Suivi](SUIVI.md)
+
+Depuis la 0.0.2, Inventaire > Modifier la fiche permet de corriger les informations, le prix et le seuil. Paramètres > Mises à jour permet de gérer un accès privé facultatif dans l’application Windows. Une copie de la base est créée avant migration. Pour préparer une nouvelle archive locale sans changer le dossier de diffusion, utiliser `npm.cmd run release:local` après incrément de version.

@@ -22,6 +22,9 @@ function verify(dir){
 }
 if(process.argv.includes('--before')){
  assert(!existsSync(archive),'Archive déjà présente. Incrémentez la version ou utilisez npm run release:update.')
+}else if(process.argv.includes('--archive-only')){
+ verify(archive)
+ console.log('Archive locale vérifiée pour v'+version+' sans modifier mise-a-jour')
 }else{
  verify(archive)
  const previous=existsSync(channel)

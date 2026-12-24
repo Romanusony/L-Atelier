@@ -1,4 +1,4 @@
-import {clean,official} from './catalog.mjs'
+import {clean,official,micros,currency} from './catalog.mjs'
 import {workspace,projectAction} from './projects.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
@@ -16,16 +16,17 @@ export function openStore(path) {
   const db=new DatabaseSync(path)
   db.exec('PRAGMA foreign_keys=ON; PRAGMA recursive_triggers=ON')
   const version=db.prepare('PRAGMA user_version').get().user_version
-  if(version>3){db.close();throw Error('Version de base plus récente que l’application')}
-  if(version && version<3 && path!==':memory:'){
-    db.prepare('VACUUM INTO ?').run(path+'.avant-v3-'+Date.now()+'.sqlite')
-  }
-  if (!db.prepare('PRAGMA user_version').get().user_version)
-    db.exec(readFileSync(new URL('./db/001.sql',import.meta.url),'utf8'))
-  if (db.prepare('PRAGMA user_version').get().user_version===1)
-    db.exec(readFileSync(new URL('./db/002.sql',import.meta.url),'utf8'))
-  if(db.prepare('PRAGMA user_version').get().user_version===2)
-    db.exec(readFileSync(new URL('./db/003.sql',import.meta.url),'utf8'))
+  const latest=4
+  try{
+    if(version>latest)throw Error('Version de base plus récente que l’application')
+    if(version && version<latest && path!==':memory:'){
+      db.prepare('VACUUM INTO ?').run(path+'.avant-v'+latest+'-'+Date.now()+'.sqlite')
+    }
+    for(let n=version+1;n<=latest;n++){
+      const file='./db/'+String(n).padStart(3,'0')+'.sql'
+      db.exec(readFileSync(new URL(file,import.meta.url),'utf8'))
+    }
+  }catch(error){db.close();throw error}
   db.exec(`CREATE TABLE IF NOT EXISTS primary_bin(
     part_id INTEGER PRIMARY KEY REFERENCES part, location_id INTEGER NOT NULL REFERENCES location
   ) STRICT`)
@@ -36,11 +37,11 @@ export function openStore(path) {
         FROM trash t JOIN part p ON p.id=t.part_id JOIN primary_bin b ON b.part_id=p.id
         JOIN location l ON l.id=b.location_id LEFT JOIN movement m ON m.part_id=p.id
         GROUP BY p.id ORDER BY t.removed_at DESC,p.id DESC`).all(),
-      parts: db.prepare(`SELECT p.id,p.name,p.category,p.footprint,p.maker,p.mpn,p.lcsc,p.threshold,s.qty,s.held,l.box,l.drawer,l.slot
+      parts: db.prepare(`SELECT p.id,p.name,p.category,p.footprint,p.maker,p.mpn,p.lcsc,p.threshold,p.value,p.specs,p.unit_micros,p.currency,s.qty,s.held,l.box,l.drawer,l.slot
         FROM part p JOIN available s USING(id) JOIN primary_bin b ON b.part_id=p.id
         JOIN location l ON l.id=b.location_id ORDER BY p.id DESC`).all(),
       history: db.prepare(`SELECT m.id,p.name,m.delta,m.created_at,m.reason FROM movement m
-        JOIN part p ON m.part_id=p.id ORDER BY m.id DESC LIMIT 50`).all()
+        JOIN movement_label p ON m.id=p.movement_id ORDER BY m.id DESC LIMIT 50`).all()
     }
   }
   function change(action){
@@ -61,6 +62,20 @@ export function openStore(path) {
         db.prepare('INSERT INTO primary_bin VALUES(?,?)').run(id,bin)
         delta=number(qty)
         reason='Stock initial'
+      }else if(action.type==='edit'){
+        id=number(action.id,1)
+        const old=db.prepare('SELECT p.* FROM part p JOIN stock USING(id) WHERE p.id=?').get(id)
+        const keys=['name','category','maker','mpn','lcsc','footprint','threshold','value','specs','unit_micros','currency']
+        if(!old||keys.some(k=>old[k]!==action.previous?.[k]))throw new RangeError('Fiche modifiée ou indisponible. Rouvrez l’inventaire.')
+        const lcsc=field(action.lcsc),mpn=field(action.mpn)
+        if((lcsc!==(old.lcsc??'')||mpn!==(old.mpn??''))&&db.prepare('SELECT 1 FROM bom WHERE part_id=?').get(id))
+          throw new RangeError('Références verrouillées tant que la fiche est liée à une BOM.')
+        if(lcsc&&lcsc!==old.lcsc&&!/^C[1-9]\d{0,11}$/.test(lcsc))throw new RangeError('Référence LCSC invalide.')
+        const price=action.price===''?null:micros(action.price)
+        db.prepare(`UPDATE part SET name=?,category=?,maker=?,mpn=?,lcsc=?,footprint=?,threshold=?,
+          value=?,specs=?,unit_micros=?,currency=? WHERE id=?`).run(
+          field(action.name,true),field(action.category,true),field(action.maker),mpn,lcsc,field(action.footprint),
+          number(action.threshold),field(action.value),clean(action.specs,1000),price,currency(action.currency),id)
       }else if(action.type==='remove'||action.type==='restore'){
         id=number(action.id,1)
         const result=action.type==='remove'

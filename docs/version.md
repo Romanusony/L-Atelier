@@ -1,3 +1,3 @@
-Gestion locale des projets et nomenclatures, réservations et assemblages réversibles.
-Catalogue hors ligne avec import CSV et SQLite.
-Mises à jour Windows sur confirmation depuis les Releases privées.
+Modification des fiches d’inventaire, des seuils et du prix unitaire sans mouvement de stock.
+Sauvegarde avant migration et conservation des noms dans les journaux.
+Configuration facultative de l’accès GitHub privé dans Paramètres, avec protection locale Windows.
