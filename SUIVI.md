@@ -1,8 +1,7 @@
 # Suivi · 24 décembre 2026
 
-- Dépôt Git local sur main. Dépôt privé Atelier à créer, puis vérifier sa visibilité, ajouter origin et pousser main. Le jeton gh ne permet pas la création. Aucun envoi effectué.
-- Architecture, étude catalogue et migration SQLite initiale disponibles. npm test réussit sur deux scénarios en mémoire. Aucun catalogue téléchargé.
-- Ouvrir docs/maquettes/index.html. A privilégie le tableau, B la fiche latérale, C les tiroirs illustrés. Figma Starter a atteint son quota avant la composition. Les six SVG peuvent être importés.
-- Attendre le choix de l’utilisateur. Le nom et le thème sont indépendants du choix de disposition.
-- Ensuite préparer Electron, React et TypeScript, puis inventaire et mouvements, projets et BOM/CSV, calculateurs (Ohm, puissance, LED, diviseur, couleurs, série/parallèle et conversions). Tester hors ligne, calculs, CSV et transactions.
-- Prévoir sauvegarde/restauration avant données réelles, achats et catalogue facultatif, personnalisation, compilation et installateur Windows. Plus tard, QR et mises à jour.
+- Dépôt privé L-Atelier relié à origin. Branche main. Choix D validé, navigation de B et couleurs chaudes de C. Nom provisoire conservé.
+- Electron, React, TypeScript, SQLite. npm run demo en mémoire, npm start sur base locale. Captures D0 et D1 dans docs/maquettes. Figma Starter limité.
+- Tableau de bord, recherche, seuils, ajout, mouvements confirmés, journal récent. Compilation et quatre tests réussis. Navigation et sortie de stock vérifiées dans Electron.
+- Prochaine étape : édition des fiches, corrections traçables, sauvegarde et restauration avant données réelles, emplacements multiples, puis projets/BOM, CSV et calculateurs. Tester les imports et le fonctionnement hors ligne après installation.
+- Achats, catalogue autorisé, thèmes, installateur, QR et mises à jour restent à faire. Voir docs/catalogue.md avant tout téléchargement.

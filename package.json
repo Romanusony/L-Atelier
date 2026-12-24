@@ -2,5 +2,24 @@
   "name": "atelier-electronique",
   "version": "0.0.1",
   "private": true,
-  "scripts": { "test": "node --test" }
+  "main": "src/main/app.mjs",
+  "scripts": {
+    "build": "tsc --noEmit && vite build --base=./",
+    "start": "npm run build && electron .",
+    "demo": "npm run build && electron . --demo",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "electron": "45.8.2",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
 }

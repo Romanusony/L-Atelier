@@ -1,0 +1,68 @@
+*{box-sizing:border-box}
+:root{font:15px "Segoe UI",sans-serif;color:#233c34;background:#f6f3eb;--line:#e4dfd3;--green:#21654e;--white:#fffefa}
+body,h1,h2,p{margin:0}
+header{background:#183f35;color:#fff9e9}
+main,nav{max-width:1460px;margin:auto;padding:0 4%}
+nav,button,nav strong,nav span,.heading,h2,.filters,.filters label,.row,.stats span,.meter span{display:flex;align-items:center;gap:10px}
+nav{height:78px;gap:12px}
+svg{width:19px;height:19px}
+nav strong{font-size:23px;margin-right:5%;letter-spacing:-.7px}
+nav strong svg{color:#ffb579;width:34px;height:34px}
+nav span{margin-left:auto;color:#d1e8d8;font-size:14px}
+button,input,select{font:inherit;color:inherit;border:0;background:transparent}
+button{cursor:pointer;font-weight:600;justify-content:center;padding:12px 16px;border-radius:8px;transition:background .15s}
+button:hover,button[aria-pressed=true]{background:#e2eee3}
+nav button{color:#d2dfd8}
+nav button.active,nav button:hover{background:#346052;color:#fff}
+.heading,h2,.row,.meter span{justify-content:space-between}
+.heading{margin:34px 0 26px}
+h1{font-size:32px;letter-spacing:-1px}
+.primary{background:#ae4b29;color:white}
+.primary:hover{background:#8c381d}
+.stats,.grid,.fields{display:grid;gap:20px;align-items:start}
+.stats{grid-template-columns:repeat(4,1fr);margin-bottom:22px}
+.stats button,section,.filters label,.filters button,input,select{border:1px solid var(--line);background:var(--white);border-radius:13px}
+.stats button{align-items:start;flex-direction:column;padding:22px 24px;gap:14px}
+.stats button:hover{border-color:var(--green)}
+.stats strong{font:600 36px Consolas,monospace}
+.stats button:first-child{background:#245947;color:white}
+.stats button:last-child{background:#f8e3d3;color:#913b20}
+.grid{grid-template-columns:1.32fr 1fr}
+section{padding:22px 25px;margin-bottom:20px;min-width:0;overflow-wrap:anywhere}
+h2{font-size:20px;letter-spacing:-.4px;margin-bottom:16px}
+h2 button{color:var(--green);font-size:14px;padding:4px}
+.row{width:100%;text-align:left;padding:14px 0;border-top:1px solid var(--line);border-radius:0}
+.row b,.line b,.meter b{font:600 16px Consolas,monospace;color:var(--green)}
+.alert,[role=alert]{color:#ae421d!important}
+small,p{display:block;color:#716f63;margin-top:5px}
+.meter{margin-top:14px}
+progress{width:100%;height:8px;appearance:none}
+progress::-webkit-progress-bar{background:#eeeae0;border-radius:6px;overflow:hidden}
+progress::-webkit-progress-value{background:#337962}
+.filters{margin-bottom:20px}
+.filters label{flex:1;padding:0 16px}
+.filters input{border:none;flex:1}
+.filters button[aria-pressed=true]{background:#f8e3d3}
+.inventory{grid-template-columns:minmax(0,2.2fr) minmax(312px,1fr)}
+.table{padding:0;overflow:hidden}
+.table p{padding:22px}
+.line{display:grid;grid-template-columns:2.2fr 1.1fr 1fr .8fr .55fr;text-align:left;width:100%;padding:17px 18px;font-size:14px;font-weight:400;border-radius:0;gap:10px;border-top:1px solid var(--line)}
+.line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line:first-child{background:#ede9de;color:#595e53;border:none}
+button.line span:first-child{font-weight:600}
+.line[aria-pressed=true]{box-shadow:inset 4px 0 var(--green)}
+.detail{position:sticky;top:15px}
+.illustration{background:radial-gradient(#bed0c2 1px,transparent 1px) 0 0/14px 14px,#e6eee4;text-align:center;padding:17px;border-radius:8px;margin-bottom:18px}
+.illustration svg{width:74px;height:74px;stroke-width:1.3}
+.detail h2{margin-bottom:2px}
+.detail p{margin-bottom:16px}
+.detail .primary,form .primary{width:100%;margin-top:18px}
+.detail b{max-width:49%;text-align:right}
+dialog{background:var(--white);border:0;border-radius:16px;padding:28px;color:inherit;width:560px}
+dialog::backdrop{background:#10271f80}
+.fields{grid-template-columns:1fr 1fr;gap:12px}
+input,select{padding:11px;width:100%;border-radius:7px}
+.fields input,.fields select{margin-top:5px}
+.fields label{font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ca763d}
+@media(max-width:1100px){main,nav{padding:0 2%}.stats button{padding:18px}.line{padding:15px 10px}.grid{gap:14px}}

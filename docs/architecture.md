@@ -12,7 +12,7 @@ Electron héberge une seule fenêtre React en TypeScript. Le choix privilégie l
 | src/adapters | CSV, sauvegardes, catalogue facultatif |
 | tests | Tests hors ligne sur données fictives |
 
-Seuls le modèle initial et ses tests sont déjà présents. Dans le profil utilisateur Electron, séparer atelier.sqlite, les pièces jointes gérées et le cache catalogue remplaçable. Aucune ressource distante au démarrage.
+Le premier client Electron utilise src/main/store.mjs et une table primary_bin pour associer chaque référence à une case, même à quantité nulle. Le worker, la pagination et les emplacements multiples restent à développer. Dans le profil utilisateur Electron, séparer atelier.sqlite, les pièces jointes gérées et le cache catalogue remplaçable. Aucune ressource distante au démarrage.
 
 ## Flux
 
