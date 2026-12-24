@@ -1,6 +1,6 @@
 {
   "name": "atelier-electronique",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "private": true,
   "main": "src/main/launcher.cjs",
   "scripts": {

@@ -6,6 +6,7 @@ import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {openStore} from './store.mjs'
 import {seed} from './demo.mjs'
+import {backupDatabase,restoreDatabase} from './backup.mjs'
 
 delete process.env.ATELIER_GITHUB_TOKEN
 const demo=process.argv.includes('--demo')
@@ -51,6 +52,8 @@ ipcMain.handle('official',(e,url)=>{
  check(e)
  return shell.openExternal(official(url))
 })
+ipcMain.handle('backup',async e=>{check(e);const result=await dialog.showSaveDialog(win,{defaultPath:join(app.getPath('userData'),'atelier-sauvegarde.tar.gz'),filters:[{name:'Archive L’Atelier',extensions:['gz','tgz']} ]});if(result.canceled)return null;return backupDatabase(app.getPath('userData'),result.filePath)})
+ipcMain.handle('restore',async e=>{check(e);const result=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'Archive L’Atelier',extensions:['gz','tgz']} ]});if(result.canceled)return null;return restoreDatabase(app.getPath('userData'),result.filePaths[0])})
 const installed=app.isPackaged&&process.platform==='win32'&&!demo
 const updater=installed?(await import('electron-updater')).default:null
 const update=updates(updater?.autoUpdater,app.getVersion(),state=>{

@@ -1,5 +1,6 @@
 import {transfer} from './parts.mjs'
 import {randomUUID} from 'node:crypto'
+import {createHash} from 'node:crypto'
 import {amount,clean,csv,currency,date,micros,quote,requireValid as check,validateOffers} from './catalog.mjs'
 
 const columns=['nom','lcsc','mpn','quantite','prix','devise']
@@ -27,7 +28,7 @@ function lines(db,id){
 export function workspace(db){
  return {
   offers:db.prepare('SELECT * FROM offer ORDER BY code').all().map(r=>({...JSON.parse(r.payload),synced:r.synced})),
-  projects:db.prepare('SELECT * FROM project ORDER BY id DESC').all().map(p=>({...p,lines:lines(db,p.id),
+  projects:db.prepare('SELECT * FROM project ORDER BY id DESC').all().map(p=>({...p,attachments:db.prepare('SELECT id,name,mime,size,sha256,kind FROM attachment WHERE project_id=? ORDER BY id').all(p.id),lines:lines(db,p.id),
    movements:db.prepare('SELECT m.*,p.name FROM movement m JOIN movement_label p ON p.movement_id=m.id WHERE project_id=? ORDER BY m.id DESC').all(p.id)}))
  }
 }
@@ -56,6 +57,22 @@ export function projectAction(db,a){
  }
  const p=one('SELECT * FROM project WHERE id=?',id)
  check(p&&p.revision===a.revision,'Projet modifié, rouvrez la fiche')
+ if(a.type==='activate'||a.type==='finish'){
+  check(!p.archived&&!p.active||a.type==='finish','Projet déjà actif ou archivé')
+  const projectLines=lines(db,id)
+  check(projectLines.length,'BOM vide')
+  const journal=(part,bin,qty,reason,key)=>run('INSERT INTO movement(part_id,location_id,delta,reason,project_id,operation_key) VALUES(?,?,?,?,?,?)',part,bin,qty,reason,id,key)
+  if(a.type==='activate'){
+   for(const l of projectLines){const available=one('SELECT qty-held free FROM available WHERE id=?',l.part_id);check(available&&available.free+l.reserved>=l.qty,'Stock disponible insuffisant ou référence à associer')}
+   run('UPDATE bom SET reserved=qty WHERE project_id=?',id)
+   run("UPDATE project SET active=1,status='En cours',revision=revision+1 WHERE id=?",id)
+  }else{
+   const batch=randomUUID()
+   for(const l of projectLines){const available=one('SELECT qty-held free FROM available WHERE id=?',l.part_id);check(available&&available.free+l.reserved>=l.qty,'Stock disponible insuffisant ou référence à associer');run('UPDATE bom SET reserved=0 WHERE id=?',l.id);journal(l.part_id,one('SELECT location_id FROM primary_bin WHERE part_id=?',l.part_id).location_id,-l.qty,'Projet terminé',batch+':'+l.id)}
+   run("UPDATE project SET active=0,status='Terminé',archived=1,batch=?,completed_at=CURRENT_TIMESTAMP,revision=revision+1 WHERE id=?",batch,id)
+  }
+  return id
+ }
  run('UPDATE project SET revision=revision+1 WHERE id=?',id)
  const list=lines(db,id)
  const held=list.some(l=>l.reserved)
@@ -76,6 +93,15 @@ export function projectAction(db,a){
    transfer(db,m.part_id,m.location_id,current.location_id,-m.delta)
   }
   run('UPDATE project SET batch=NULL WHERE id=?',id)
+  return id
+ }
+ if(a.type==='attachment-add'){
+  check(a.confirmed===true&&typeof a.name==='string'&&a.name.length<=180&&typeof a.data==='string'&&a.data.length<=20_000_000,'Fichier invalide')
+  const allowed=['.kicad_pro','.kicad_pcb','.kicad_sch','.stl','.step','.csv','.pdf','.png','.jpg','.jpeg']
+  const lower=a.name.toLowerCase();check(allowed.some(ext=>lower.endsWith(ext)),'Type de fichier non pris en charge')
+  const data=Buffer.from(a.data,'base64');check(data.length<=10*1024*1024,'Fichier trop volumineux')
+  const sha=createHash('sha256').update(data).digest('hex')
+  run('INSERT INTO attachment(project_id,relative_path,name,mime,size,sha256,kind,data) VALUES(?,?,?,?,?,?,?,?)',id,a.name,a.name,a.mime||'application/octet-stream',data.length,sha,'project',data)
   return id
  }
  check(!p.batch,'Assemblage déjà effectué')

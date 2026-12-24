@@ -18,7 +18,7 @@ export function openStore(path) {
   const db=new DatabaseSync(path)
   db.exec('PRAGMA foreign_keys=ON; PRAGMA recursive_triggers=ON')
   const version=db.prepare('PRAGMA user_version').get().user_version
-  const latest=5
+  const latest=6
   try{
     if(version>latest)throw Error('Version de base plus récente que l’application')
     if(version && version<latest && path!==':memory:'){

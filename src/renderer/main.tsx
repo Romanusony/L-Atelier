@@ -20,7 +20,7 @@ declare global { interface Window {atelier:{
  official(link:string):Promise<void>
  update(action:string,confirmed?:boolean):Promise<Update>
  onUpdate(cb:(s:Update)=>void):()=>void
- read():Promise<Data>,save(action:unknown):Promise<{id:number,error?:string}>}} }
+ read():Promise<Data>,save(action:unknown):Promise<{id:number,error?:string}>,backup:()=>Promise<unknown>,restore:()=>Promise<unknown>}} }
 const low=(p:Part)=>p.qty<=p.threshold
 const pages=['Tableau de bord','Inventaire','Journal','Projets','Catalogue composants','Paramètres']
 const labels={maker:'Fabricant',footprint:'Boîtier',mpn:'Référence fabricant',lcsc:'Référence LCSC'}
@@ -92,6 +92,7 @@ function App(){
  <main>
  <div className="heading"><h1>{pages[page]}</h1>{page<3&&<button className="primary" onClick={()=>open('add')}><Plus/> Ajouter un composant</button>}</div>
  <Updates settings={page===5}/>
+ {page===5&&<section className="backupPanel"><h2>Sauvegarde des données</h2><p>Archivez la base locale, les photos et les fichiers de projets avant une migration ou une restauration.</p><div className="tools"><button className="primary" onClick={async()=>{const result=await window.atelier.backup();if(result)fail('Sauvegarde créée.')}}>Sauvegarder maintenant</button><button onClick={async()=>{if(confirm('Remplacer les données locales par cette archive ?')){await window.atelier.restore();location.reload()}}}>Restaurer une archive</button></div>{error&&<p role="status">{error}</p>}</section>}
  {(page===3||page===4)&&<Workshop key={page} data={data} catalog={page===4} refresh={set} navigate={navigate}/>}
  {error&&!modal&&<p role="alert">{error}</p>}
  {page===0&&<>

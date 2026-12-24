@@ -1,0 +1,11 @@
+BEGIN IMMEDIATE;
+ALTER TABLE project ADD COLUMN active INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE project ADD COLUMN completed_at TEXT NOT NULL DEFAULT '';
+ALTER TABLE attachment ADD COLUMN name TEXT NOT NULL DEFAULT '';
+ALTER TABLE attachment ADD COLUMN mime TEXT NOT NULL DEFAULT 'application/octet-stream';
+ALTER TABLE attachment ADD COLUMN size INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE attachment ADD COLUMN sha256 TEXT NOT NULL DEFAULT '';
+ALTER TABLE attachment ADD COLUMN data BLOB;
+CREATE INDEX attachment_project ON attachment(project_id);
+PRAGMA user_version=6;
+COMMIT;

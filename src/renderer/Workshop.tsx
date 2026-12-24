@@ -8,9 +8,9 @@ import {searchOffers} from './search.mjs'
 const fields={lcsc:'Référence LCSC',name:'Description',category:'Catégorie',maker:'Fabricant',mpn:'Référence fabricant',footprint:'Boîtier',value:'Valeur',specs:'Caractéristiques',tier:'Gamme',prices:'Paliers · quantité:prix|quantité:prix',currency:'Devise',stock:'Stock fournisseur',datasheet:'Lien vers la fiche technique',url:'Lien fournisseur',source:'Source',date:'Date des prix et du stock'}
 export type Offer=Record<keyof typeof fields,string>&{synced:string}
 type Line={manual_price:number,id:number,part_id:number|null,label:string,code:string,qty:number,reserved:number,free:number,price:number|null,currency:string,box:string,drawer:string,slot:string}
-export type Project={id:number,revision:number,name:string,kind:string,status:string,priority:string,start:string,due:string,notes:string,image:string,description:string,archived:number,batch:string|null,lines:Line[],movements:Data['history']}
+export type Project={id:number,revision:number,name:string,kind:string,status:string,priority:string,start:string,due:string,notes:string,image:string,description:string,archived:number,active:number,completed_at:string,batch:string|null,attachments:{id:number,name:string,mime:string,size:number,sha256:string,kind:string}[],lines:Line[],movements:Data['history']}
 const statuses=['Prévu','En cours','En pause','Terminé']
-const titles:Record<string,string>={project:'Fiche projet',line:'Composant de la BOM',archive:'Archivage et restauration',drop:'Retirer cette ligne ?',reserve:'Réserver les composants ?',release:'Libérer les réservations ?',assemble:'Confirmer la sortie de stock ?',undo:'Annuler cet assemblage ?',offer:'Nouvelle offre locale',offers:'Importer le catalogue ?',import:'Importer les lignes de BOM ?',stock:'Ajouter au stock personnel',attach:'Ajouter à une BOM'}
+const titles:Record<string,string>={project:'Fiche projet',line:'Composant de la BOM',archive:'Archivage et restauration',activate:'Activer ce projet ?',finish:'Terminer ce projet ?',drop:'Retirer cette ligne ?',reserve:'Réserver les composants ?',release:'Libérer les réservations ?',assemble:'Confirmer la sortie de stock ?',undo:'Annuler cet assemblage ?',offer:'Nouvelle offre locale',offers:'Importer le catalogue ?',import:'Importer les lignes de BOM ?',stock:'Ajouter au stock personnel',attach:'Ajouter à une BOM'}
 const options=(list:string[])=>list.map(s=><option key={s}>{s}</option>)
 const place=(l:Line)=>l.part_id?address(l):'À associer'
 const money=(n:bigint)=>String(n/1000000n)+','+String(n%1000000n).padStart(6,'0').replace(/(?<=\d\d)0+$/,'')
@@ -133,9 +133,9 @@ export function Workshop({data,catalog,refresh,navigate}:Props){
  <section>{list.map(r=><button key={r.id} className="row" onClick={()=>select(r.id)}><span>{r.name}<small>{r.kind} · {r.lines.length} lignes · Priorité {r.priority.toLowerCase()}</small></span><span>{r.batch?'Assemblé':r.status}<small>{r.due}</small></span></button>)}
  {!list.length&&<p>{projects.length?'Aucun projet pour ces filtres.':'Créez un projet pour préparer votre première nomenclature.'}</p>}</section></>
  :<><div className="tools"><button onClick={()=>select(0)}><ArrowLeft/> Tous les projets</button>
- {!p.archived&&btn('project','Modifier')}{!held&&btn('archive',p.archived?'Restaurer':'Archiver')}</div>
+ {!p.archived&&btn('project','Modifier')}{!p.archived&&!p.active&&btn('activate','Activer le projet',true)}{p.active&&btn('finish','Terminer le projet',true)}{!held&&!p.active&&btn('archive',p.archived?'Restaurer':'Archiver')}</div>
  <section className="summary">{p.image&&<img src={p.image} alt={p.name}/>}<div><h2>{p.name}</h2>
- <strong>{p.kind} · {p.status} · Priorité {p.priority.toLowerCase()} {p.batch&&' · Assemblé'}</strong>
+ <strong>{p.kind} · {p.status} · Priorité {p.priority.toLowerCase()} {p.active&&' · Actif'} {p.batch&&' · Terminé'}</strong>
  <small>Début {p.start||'—'} · Échéance {p.due||'—'}</small><p className="notes">{p.description}</p><p className="notes">{p.notes}</p></div></section>
  <section><h2>Nomenclature (BOM)<span>Estimation · {estimate(p.lines)}</span></h2>
  <div className="tools">{editable(p)&&<>{btn('line','Ajouter une ligne',true)}{csv}</>}
@@ -177,8 +177,8 @@ export function Workshop({data,catalog,refresh,navigate}:Props){
  <p>{mode==='offers'?'Confirmez vos droits d’utilisation. Les références identiques seront actualisées.':'Les lignes seront ajoutées sans déduction de stock. Les doublons bloquent l’import.'}</p></>}
  {mode==='archive'&&<p>{p?.archived?'Restaurer':'Archiver'} le projet « {p?.name} » ?</p>}
  {mode==='drop'&&<p>{line?.label} · {line?.qty} unités</p>}
- {['reserve','release','assemble','undo'].includes(mode)&&<>
- <p>{mode==='assemble'?'Les quantités suivantes seront déduites du stock.':mode==='undo'?'Les quantités seront réintégrées avec une contre-écriture.':'Le stock physique restera inchangé.'}</p>
+ {['activate','finish','reserve','release','assemble','undo'].includes(mode)&&<>
+ <p>{mode==='activate'?'Le projet devient actif et les composants sont réservés.':mode==='finish'?'Les composants utilisés seront déduits et le projet classé dans Projets terminés.':mode==='assemble'?'Les quantités suivantes seront déduites du stock.':mode==='undo'?'Les quantités seront réintégrées avec une contre-écriture.':'Le stock physique restera inchangé.'}</p>
  {p?.lines.map(l=><div key={l.id} className="row">{l.label} · {place(l)}<b>× {l.qty}</b></div>)}</>}
  {error&&<p role="alert">{error}</p>}
  <div className="actions"><button type="button" disabled={busy} onClick={()=>modal('')}>Annuler</button><button className="primary" disabled={busy}>Confirmer</button></div>

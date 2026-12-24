@@ -12,4 +12,5 @@ contextBridge.exposeInMainWorld('atelier',{
   },
   read:()=>ipcRenderer.invoke('read'),
   save:action=>ipcRenderer.invoke('save',action)
+  ,backup:()=>ipcRenderer.invoke('backup'),restore:()=>ipcRenderer.invoke('restore')
 })
