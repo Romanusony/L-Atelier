@@ -31,6 +31,9 @@ function imageData(file:File){
   reader.readAsDataURL(file)
  })
 }
+function fileData(file:File){
+ return new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=reject;reader.readAsDataURL(file)})
+}
 type Props={data:Data,catalog:boolean,refresh:(d:Data)=>void,navigate:(page:number,id?:number)=>void}
 export function Workshop({data,catalog,refresh,navigate}:Props){
  const [query,search]=useState(''),[kind,category]=useState(''),[status,filter]=useState(''),[archived,archive]=useState(false)
@@ -137,6 +140,8 @@ export function Workshop({data,catalog,refresh,navigate}:Props){
  <section className="summary">{p.image&&<img src={p.image} alt={p.name}/>}<div><h2>{p.name}</h2>
  <strong>{p.kind} · {p.status} · Priorité {p.priority.toLowerCase()} {p.active&&' · Actif'} {p.batch&&' · Terminé'}</strong>
  <small>Début {p.start||'—'} · Échéance {p.due||'—'}</small><p className="notes">{p.description}</p><p className="notes">{p.notes}</p></div></section>
+ <section><h2>Fichiers du projet</h2><label className="file"><FileUp/> Ajouter un fichier KiCad, STL, BOM ou document<input type="file" accept=".kicad_pro,.kicad_pcb,.kicad_sch,.stl,.step,.csv,.pdf,.png,.jpg,.jpeg" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(file.size>10*1024*1024){fail('Fichier limité à 10 Mo.');return}const result=await window.atelier.save({type:'attachment-add',id:p.id,revision:p.revision,confirmed:true,name:file.name,mime:file.type,data:await fileData(file)});if(result.error)fail(result.error);else refresh(await window.atelier.read())}}/></label>
+ {!p.attachments?.length&&<p>Aucun fichier associé.</p>}{p.attachments?.map(a=><div className="row" key={a.id}><span>{a.name}<small>{a.mime} · {(a.size/1024).toFixed(1)} Ko · {a.sha256.slice(0,12)}</small></span></div>)}</section>
  <section><h2>Nomenclature (BOM)<span>Estimation · {estimate(p.lines)}</span></h2>
  <div className="tools">{editable(p)&&<>{btn('line','Ajouter une ligne',true)}{csv}</>}
  {!!p.lines.length&&<button onClick={download}><FileDown/> Exporter CSV</button>}</div>
