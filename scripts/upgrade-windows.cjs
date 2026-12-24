@@ -87,18 +87,24 @@ async function test(){
  delete env.GH_TOKEN
  console.log('Téléchargement GitHub et SHA-256 de la 0.0.1 validés')
  execFileSync(old,['/S'],{timeout:90000,stdio:'ignore',windowsHide:true})
- const exe=ps('$p=Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA Programs) -Recurse -Filter "L*Atelier.exe" | Where-Object {$_.VersionInfo.ProductVersion -like "0.0.1*"}; if(@($p).Count -ne 1){throw "Installation 0.0.1 introuvable"};$p.FullName')
+ const programs=join(env.LOCALAPPDATA,'Programs')
+ const candidates=fs.readdirSync(programs,{recursive:true}).filter(s=>/L.Atelier\.exe$/i.test(s))
+ assert.equal(candidates.length,1,'Nombre de binaires de test : '+candidates.length)
+ const exe=join(programs,candidates[0])
  assert(fs.existsSync(exe))
  env.ATELIER_TEST_EXE=exe
  console.log('Installation NSIS 0.0.1 réussie')
  const child=spawn(exe,['--remote-debugging-address=127.0.0.1','--remote-debugging-port=19451'],{env:{...env,ATELIER_GITHUB_TOKEN:token},stdio:'ignore',windowsHide:true})
+ child.on('error',()=>console.error('Erreur lancement'))
+ child.on('exit',code=>console.log('Sortie du processus initial',code))
  const evaluate=await connect()
+ console.log('Fenêtre Electron connectée')
  await wait('initialisation',()=>evaluate('Boolean(window.atelier && document.querySelector("nav"))'))
  const state=()=>evaluate("window.atelier.update('state')")
  const phase=async target=>{
   await wait(target,async()=>{
    const s=await state()
-   if(s.phase==='error')throw Error(s.message)
+   if(s.phase==='error'||s.phase==='idle'&&s.message.includes('non configuré'))throw Error(s.message)
    return s.phase===target
   },75000)
  }
@@ -121,10 +127,12 @@ async function test(){
  for(const f of files)fs.writeFileSync(f,'{"test":"fictif"}')
  const witness=files.map(sha)
  const before=read(file,3)
+ console.log('Données fictives créées, lancement du téléchargement via la notification')
  const click=label=>wait('bouton '+label,()=>evaluate('(()=>{const b=[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==='+JSON.stringify(label)+');if(!b)return false;b.click();return true})()'))
  await click('Télécharger')
  await phase('ready')
  const cache=join(env.LOCALAPPDATA,'atelier-electronique-updater','pending')
+ console.log('Cache présent',fs.existsSync(cache))
  const received=fs.readdirSync(cache).find(f=>f.endsWith('.exe'))
  assert(received)
  assert.equal(sha(join(cache,received)),'cf4ba7f9271f9dbc6ffa95ed0ba3af3a3b626c48e94aa94a50cda99eb4300397')
@@ -148,4 +156,4 @@ async function test(){
  assert.deepEqual(files.map(sha),witness)
  console.log('VALIDÉ : 9 tables, '+Object.values(before).flat().length+' lignes identiques, historique, sauvegarde 003, intégrité 004 et 2 fichiers témoins')
 }
-test().then(()=>process.exit(0)).catch(e=>{console.error(e.message.slice(0,350));process.exit(1)})
+test().then(()=>process.exit(0)).catch(e=>{console.error(e.message.slice(0,350),e.stack.split('\n').filter(l=>l.includes('upgrade-windows.cjs:')).slice(-3));process.exit(1)})
