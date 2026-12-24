@@ -1,3 +1,4 @@
+import {Measure,primary,withUnit} from './Quick'
 import {useState,type FormEvent} from 'react'
 import {Camera,X} from 'lucide-react'
 import {canonical,formFields,locationsFor,mountings,place,type Bin,type Category} from '../main/components.mjs'
@@ -15,6 +16,8 @@ export function partValues(form:FormData){
    delete values[key]
   }
  }
+ withUnit(values,attributes)
+ if(primary[values.category])values.value=attributes[primary[values.category][0]]||''
  return {...values,attributes,threshold:Number(values.threshold),qty:Number(values.qty||0)}
 }
 
@@ -74,7 +77,8 @@ export function PartFields({data,part,offer}:{data:Data,part?:Part,offer?:Offer}
  <button key={c.name} type="button" aria-pressed={category===c.name} onClick={()=>choose(c.name)}>
  <img alt="" src={c.image||illustration(c.name,mounting)}/>{c.name}</button>)}</div>
  <div className="fields">
- <label>{f.name} *<input name="name" required maxLength={150} defaultValue={initial?.name}/></label>
+ {primary[category]&&<Measure key={category} category={category} initial={attrs[primary[category][0]]||initial?.value||''}/>}
+ <label>{f.name} (facultatif)<input name="name" maxLength={150} defaultValue={part?.auto_name?'':initial?.name} placeholder={part?.auto_name?part.name:'Généré automatiquement'}/></label>
  <label>{f.mpn}<input name="mpn" maxLength={150} defaultValue={initial?.mpn??''}/></label>
  <label>Type de montage<select value={mounting} name="mounting" onChange={e=>mount(e.target.value)}>{Object.entries(mountings).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
  {part?<label>Stock actuel<input readOnly value={part.qty} title="Utilisez Ajuster le stock pour le modifier"/></label>:
@@ -82,7 +86,7 @@ export function PartFields({data,part,offer}:{data:Data,part?:Part,offer?:Offer}
  <label>Fabricant<input name="maker" defaultValue={initial?.maker??''} maxLength={150}/></label>
  <label>Boîtier<input name="footprint" defaultValue={initial?.footprint??''} maxLength={150}/></label>
  {category==='Stripboard'&&<small className="wide">Plaque de prototypage à souder · Dimensions facultatives en millimètres.</small>}
- {f.extra.map(k=><label key={k}>{k}<input name={'attr:'+k} value={attrs[k]??''} onChange={e=>update({...attrs,[k]:e.target.value})} maxLength={150}
+ {f.extra.filter(k=>k!==primary[category]?.[0]).map(k=><label key={k}>{k}<input name={'attr:'+k} value={attrs[k]??''} onChange={e=>update({...attrs,[k]:e.target.value})} maxLength={150}
  inputMode={k.endsWith('(mm)')?'decimal':undefined} placeholder={k==='Type de pistes'?'Bandes de cuivre, pastilles isolées…':undefined}/></label>)}
  </div>
  {!!lost.length&&<p className="alert">Ce changement supprimera les caractéristiques suivantes à la confirmation – {lost.join(', ')}.</p>}
@@ -93,7 +97,7 @@ export function PartFields({data,part,offer}:{data:Data,part?:Part,offer?:Offer}
  <div className="fields">
  <label>Référence LCSC<input name="lcsc" maxLength={150} defaultValue={initial?.lcsc??''}/></label>
  <label>Seuil d’alerte<input name="threshold" type="number" min="0" max="1000000000" defaultValue={part?.threshold??0}/></label>
- <label>Valeur<input name="value" defaultValue={initial?.value??''} maxLength={150}/></label>
+ {!primary[category]&&<label>Valeur<input name="value" defaultValue={initial?.value??''} maxLength={150}/></label>}
  <label>Caractéristiques<input name="specs" maxLength={1000} defaultValue={initial?.specs??''}/></label>
  {part&&<><label>Prix unitaire<input name="price" defaultValue={part.unit_micros==null?'':part.unit_micros/1e6}/></label>
  <label>Devise<input name="currency" defaultValue={part.currency} required maxLength={3}/></label></>}

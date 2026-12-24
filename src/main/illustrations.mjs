@@ -40,13 +40,16 @@ function drawing(i,smd){
  case 17:return [red,blue,gold].map((c,j)=>`<path d="M12 ${22+j*14}q16 -25 36 0t36 0" fill="none" stroke="${c}" stroke-width="7"/>`).join('')
  case 18:return rect(5,6,86,60,'#854426',4)+repeat(6,y=>
   rect(8,9+y*9.5,80,7,'#e49c57')+repeat(9,x=>dot(12+x*9,12.5+y*9.5,2.4,ink)))
+ case 19:return leads(3)+dot(48,30,23,blue)+dot(48,30,15,metal)+rect(46,17,4,26,ink)
+ case 20:return rect(15,16,63,40,ink)+rect(78,26,6,20,metal)+rect(16,16,19,40,gold)+rect(20,34,11,3,ink)+rect(24,30,3,11,ink)
+ case 22:return leads(2)+dot(48,29,23,'#d78436')
  default:return rect(18,22,60,37,'#bc804b')+rect(14,14,68,14,'#e2af6c')+rect(36,34,24,10,'#fff2d6')
  }
 }
-export function illustration(category,mounting=''){
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72">'+drawing(standard.indexOf(canonical(category)),mounting==='smd')+'</svg>'
+export function illustration(category,mounting='',technology=''){
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72">'+drawing(canonical(category)==='Condensateurs'&&mounting!=='smd'&&/c[eé]ramique/i.test(technology)?22:standard.indexOf(canonical(category)),mounting==='smd')+'</svg>'
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
 }
 export function partImage(part,categories=[]){
- return part.photo||categories.find(c=>c.name===part.category)?.image||illustration(part.category,part.mounting)
+ return part.photo||categories.find(c=>c.name===part.category)?.image||illustration(part.category,part.mounting,part.attributes?.Technologie)
 }

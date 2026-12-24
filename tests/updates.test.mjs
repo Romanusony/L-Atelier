@@ -28,6 +28,7 @@ function fixture(t,automatic=false){
  }
  engine.quitAndInstall=(...args)=>{engine.installed=args}
  const states=[]
+ if(automatic)writeFileSync(join(dir,'mises-a-jour-autorisees'),'automatique')
  const run=updates(engine,'0.1.0',s=>states.push(s),automatic?dir:undefined)
  return {file,run,engine,states,dir}
 }
@@ -88,4 +89,11 @@ test('Aucune installation automatique en cas d’altération, de préversion ou 
   assert.equal((await run('scheduled')).phase,'current')
  }
  assert(!engine.installed)
+})
+
+test('Aucune connexion planifiée sans consentement',t=>{
+ const {engine,dir}=fixture(t)
+ const run=updates(engine,'1.0.0',()=>{},dir)
+ assert.equal(run instanceof Function,true)
+ return run('scheduled').then(state=>assert.equal(state.phase,'idle'))
 })

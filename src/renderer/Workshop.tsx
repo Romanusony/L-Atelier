@@ -8,7 +8,7 @@ import {searchOffers} from './search.mjs'
 const fields={lcsc:'Référence LCSC',name:'Description',category:'Catégorie',maker:'Fabricant',mpn:'Référence fabricant',footprint:'Boîtier',value:'Valeur',specs:'Caractéristiques',tier:'Gamme',prices:'Paliers · quantité:prix|quantité:prix',currency:'Devise',stock:'Stock fournisseur',datasheet:'Lien vers la fiche technique',url:'Lien fournisseur',source:'Source',date:'Date des prix et du stock'}
 export type Offer=Record<keyof typeof fields,string>&{synced:string}
 type Line={manual_price:number,id:number,part_id:number|null,label:string,code:string,qty:number,reserved:number,free:number,price:number|null,currency:string,box:string,drawer:string,slot:string}
-export type Project={id:number,revision:number,name:string,kind:string,status:string,priority:string,start:string,due:string,notes:string,image:string,description:string,archived:number,active:number,completed_at:string,batch:string|null,attachments:{id:number,name:string,mime:string,size:number,sha256:string,kind:string}[],lines:Line[],movements:Data['history']}
+export type Project={created:string|null,progress:number,tasks:{id:number,title:string,done:number}[],pcb?:{reference:string,fabrication:string},id:number,revision:number,name:string,kind:string,status:string,priority:string,start:string,due:string,notes:string,image:string,description:string,archived:number,active:number,completed_at:string,batch:string|null,attachments:{id:number,name:string,mime:string,size:number,sha256:string,kind:string}[],lines:Line[],movements:Data['history']}
 const statuses=['Prévu','En cours','En pause','Terminé']
 const titles:Record<string,string>={project:'Fiche projet',line:'Composant de la BOM',archive:'Archivage et restauration',activate:'Activer ce projet ?',finish:'Terminer ce projet ?',drop:'Retirer cette ligne ?',reserve:'Réserver les composants ?',release:'Libérer les réservations ?',assemble:'Confirmer la sortie de stock ?',undo:'Annuler cet assemblage ?',offer:'Nouvelle offre locale',offers:'Importer le catalogue ?',import:'Importer les lignes de BOM ?',stock:'Ajouter au stock personnel',attach:'Ajouter à une BOM'}
 const options=(list:string[])=>list.map(s=><option key={s}>{s}</option>)
@@ -34,10 +34,10 @@ function imageData(file:File){
 function fileData(file:File){
  return new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=reject;reader.readAsDataURL(file)})
 }
-type Props={data:Data,catalog:boolean,refresh:(d:Data)=>void,navigate:(page:number,id?:number)=>void}
-export function Workshop({data,catalog,refresh,navigate}:Props){
+type Props={initial:number,data:Data,catalog:boolean,refresh:(d:Data)=>void,navigate:(page:number,id?:number)=>void}
+export function Workshop({initial,data,catalog,refresh,navigate}:Props){
  const [query,search]=useState(''),[kind,category]=useState(''),[status,filter]=useState(''),[archived,archive]=useState(false)
- const [selected,select]=useState(0),[code,choose]=useState(''),[mode,open]=useState(''),[line,edit]=useState<Line>()
+ const [selected,select]=useState(initial),[code,choose]=useState(''),[mode,open]=useState(''),[line,edit]=useState<Line>()
  const [error,fail]=useState(''),[notice,tell]=useState(''),[busy,lock]=useState(false)
  const [rows,preview]=useState<Offer[]>([]),[text,source]=useState(''),[limit,more]=useState(60)
  useEffect(()=>{const t=setTimeout(()=>tell(''),3500);return ()=>clearTimeout(t)},[notice])
@@ -136,12 +136,16 @@ export function Workshop({data,catalog,refresh,navigate}:Props){
  <section>{list.map(r=><button key={r.id} className="row" onClick={()=>select(r.id)}><span>{r.name}<small>{r.kind} · {r.lines.length} lignes · Priorité {r.priority.toLowerCase()}</small></span><span>{r.batch?'Assemblé':r.status}<small>{r.due}</small></span></button>)}
  {!list.length&&<p>{projects.length?'Aucun projet pour ces filtres.':'Créez un projet pour préparer votre première nomenclature.'}</p>}</section></>
  :<><div className="tools"><button onClick={()=>select(0)}><ArrowLeft/> Tous les projets</button>
- {!p.archived&&btn('project','Modifier')}{!p.archived&&!p.active&&btn('activate','Activer le projet',true)}{p.active&&btn('finish','Terminer le projet',true)}{!held&&!p.active&&btn('archive',p.archived?'Restaurer':'Archiver')}</div>
+ {!p.archived&&btn('project','Modifier')}{!p.archived&&!p.active&&!p.batch&&btn('activate','Activer le projet',true)}{p.active&&btn('finish','Terminer le projet',true)}{!held&&!p.active&&btn('archive',p.archived?'Restaurer':'Archiver')}</div>
  <section className="summary">{p.image&&<img src={p.image} alt={p.name}/>}<div><h2>{p.name}</h2>
  <strong>{p.kind} · {p.status} · Priorité {p.priority.toLowerCase()} {p.active&&' · Actif'} {p.batch&&' · Terminé'}</strong>
  <small>Début {p.start||'—'} · Échéance {p.due||'—'}</small><p className="notes">{p.description}</p><p className="notes">{p.notes}</p></div></section>
+ <section><h2>Tâches · {p.progress} %<button onClick={()=>navigate(7,p.id)}>PCB et fabrication</button></h2>
+ <small>Création · {p.created||'Date inconnue'}</small><progress max="100" value={p.progress}/>
+ {p.tasks.map(t=><div key={t.id} className="row"><label><input type="checkbox" checked={!!t.done} disabled={!!p.archived} onChange={async()=>{const r=await window.atelier.save({type:'task',id:p.id,revision:p.revision,task:t.id,done:!t.done});if(r.error)fail(r.error);else refresh(await window.atelier.read())}}/> {t.title}</label></div>)}
+ {!p.archived&&<form className="tools" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;const r=await window.atelier.save({type:'task',id:p.id,revision:p.revision,title:new FormData(form).get('title')});if(r.error)fail(r.error);else{form.reset();refresh(await window.atelier.read())}}}><label><input required name="title" placeholder="Nouvelle tâche" maxLength={250}/></label><button>Ajouter la tâche</button></form>}</section>
  <section><h2>Fichiers du projet</h2><label className="file"><FileUp/> Ajouter un fichier KiCad, STL, BOM ou document<input type="file" accept=".kicad_pro,.kicad_pcb,.kicad_sch,.stl,.step,.csv,.pdf,.png,.jpg,.jpeg" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(file.size>10*1024*1024){fail('Fichier limité à 10 Mo.');return}const result=await window.atelier.save({type:'attachment-add',id:p.id,revision:p.revision,confirmed:true,name:file.name,mime:file.type,data:await fileData(file)});if(result.error)fail(result.error);else refresh(await window.atelier.read())}}/></label>
- {!p.attachments?.length&&<p>Aucun fichier associé.</p>}{p.attachments?.map(a=><div className="row" key={a.id}><span>{a.name}<small>{a.mime} · {(a.size/1024).toFixed(1)} Ko · {a.sha256.slice(0,12)}</small></span></div>)}</section>
+ {!p.attachments?.length&&<p>Aucun fichier associé.</p>}{p.attachments?.map(a=><div className="row" key={a.id}><span>{a.name}<small>{a.mime} · {(a.size/1024).toFixed(1)} Ko · {a.sha256.slice(0,12)}</small></span><button onClick={async()=>{try{if(await window.atelier.attachment(a.id))tell('Copie enregistrée.')}catch{fail('Fichier indisponible ou déjà présent dans ce dossier.')}}}>Enregistrer une copie</button></div>)}</section>
  <section><h2>Nomenclature (BOM)<span>Estimation · {estimate(p.lines)}</span></h2>
  <div className="tools">{editable(p)&&<>{btn('line','Ajouter une ligne',true)}{csv}</>}
  {!!p.lines.length&&<button onClick={download}><FileDown/> Exporter CSV</button>}</div>
@@ -150,7 +154,7 @@ export function Workshop({data,catalog,refresh,navigate}:Props){
  <span>{l.qty}</span><span>{l.free}</span><span>{l.reserved}</span><span className="alert">{p.batch?'—':Math.max(0,l.qty-l.free-l.reserved)}</span><span>{l.price==null?'—':l.price/1e6+' '+l.currency}</span>
  {editable(p)&&<div className="icons"><button aria-label="Modifier la ligne" onClick={()=>modal('line',l)}><Pencil/></button><button aria-label="Retirer la ligne" onClick={()=>modal('drop',l)}><Trash2/></button></div>}</div>)}
  {!p.lines.length&&<p>Ajoutez des composants depuis le stock ou le catalogue. Le stock reste inchangé.</p>}
- {!p.archived&&!!p.lines.length&&<div className="tools">{p.batch?btn('undo','Annuler l’assemblage'):<>{held?btn('release','Libérer les réservations'):btn('reserve','Réserver')}{btn('assemble','Assembler',true)}</>}</div>}</section>
+ {!p.archived&&!!p.lines.length&&<div className="tools">{p.batch?btn('undo','Annuler l’assemblage'):<>{held?btn('release','Libérer les réservations'):btn('reserve','Réserver')}{!p.active&&btn('assemble','Assembler',true)}</>}</div>}</section>
  <section><h2>Mouvements du projet</h2>{p.movements.map(m=><div key={m.id} className="row">{m.name} · {m.reason} · {m.created_at} UTC<b>{m.delta}</b></div>)}{!p.movements.length&&<p>Aucun mouvement de stock pour ce projet.</p>}</section></>}
 
  {mode&&<dialog className={mode==='stock'?'partDialog':''} ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={e=>{e.preventDefault();if(!busy)modal('')}}>

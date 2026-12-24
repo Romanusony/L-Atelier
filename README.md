@@ -1,6 +1,18 @@
 # L’Atelier
 
-Première version de développement Windows. La [direction D](docs/maquettes/D1.png) combine la navigation et la fiche de B avec les couleurs de C. [Tableau de bord](docs/maquettes/D0.png) · [Pistes initiales](docs/maquettes/index.html).
+Version Windows 1.0.0 · [Journal des modifications](CHANGELOG.md) · [Interface Registre et trois autres propositions](docs/maquettes/v1.html#D).
+
+Depuis l’accueil, choisissez Résistances, entrez `4k7`, vérifiez l’aperçu et renseignez la quantité. Le nom et le rangement sont facultatifs. Essayez aussi `0.1uF` pour 100 nF. Laissez l’unité sur Auto si vous tapez le préfixe. Dans Inventaire, choisissez la catégorie puis ouvrez les filtres techniques pour rechercher entre deux valeurs. Ctrl K ouvre la recherche globale.
+
+Dans Paramètres, choisissez le thème et exportez une archive complète. Le CSV d’inventaire contient les fiches actives, sans les images, réservations ni mouvements. Exemple fictif au format UTF-8 avec séparateur point-virgule.
+
+```csv
+categorie;valeur;quantite;montage;boitier
+Résistances;4k7;50;tht;Axial
+Condensateurs;100n;80;smd;0805
+```
+
+Le schéma 007 nécessite la V1. Avant la première ouverture, sauvegardez votre base dans l’ancienne version. Une copie supplémentaire est créée automatiquement avant la migration. Les mises à jour automatiques sont désactivées par défaut.
 
 Avec Node.js 24 ou 26 et npm, exécuter `npm ci` après clonage puis `npm run demo` pour ouvrir des exemples temporaires. Electron télécharge son moteur au premier lancement. Ensuite les fonctions disponibles sont locales.
 
@@ -10,7 +22,7 @@ Avec Node.js 24 ou 26 et npm, exécuter `npm ci` après clonage puis `npm run de
 
 Dans Inventaire, sélectionner une référence puis « Supprimer la fiche » et confirmer. La corbeille permet de restaurer la quantité et l’emplacement. Le journal reste intact. Pour retirer quelques pièces seulement, utiliser « Ajuster le stock » puis « Sortie ».
 
-Une case par référence. Copie automatique avant migration de la base versionnée. La restauration générale reste manuelle. Privilégier la démo pour les essais. Sous PowerShell, utiliser `npm.cmd run demo` si les scripts PowerShell sont désactivés.
+Une case par référence. Copie automatique avant migration de la base versionnée. La restauration se fait depuis Paramètres, hors démo. Privilégier la démo pour les essais. Sous PowerShell, utiliser `npm.cmd run demo` si les scripts PowerShell sont désactivés.
 
 Projets permet de créer une BOM, de réserver, de libérer et d’assembler après confirmation. Catalogue composants importe des offres autorisées hors ligne. Voir les [formats CSV et SQLite](docs/catalogue.md). Paramètres regroupe les mises à jour publiques de la version installée.
 
@@ -24,8 +36,8 @@ Depuis la 0.0.2, Inventaire > Modifier la fiche permet de corriger les informati
 
 La vue **Par emplacement** présente les composants non rangés en premier. **Galerie** conserve la sélection et les filtres. Le tri s’applique dans chaque groupe ou à toute la galerie. Utilisez **Modifier la fiche** pour rechercher une case, en saisir une nouvelle ou retirer l’emplacement. **Ajuster le stock** enregistre les entrées et sorties.
 
-Seul le nom est indispensable pour créer une fiche. Les photos PNG, JPEG ou WebP de 12 Mo maximum sont réduites à 768 pixels et stockées hors ligne. **Gérer les catégories** permet de personnaliser une catégorie et son image. Supprimer une catégorie personnelle transfère ses composants dans Autres.
+Une valeur, une référence ou un nom permet d’identifier la fiche. Les photos PNG, JPEG ou WebP de 12 Mo maximum sont réduites à 768 pixels et stockées hors ligne. **Gérer les catégories** permet de personnaliser une catégorie et son image. Supprimer une catégorie personnelle transfère ses composants dans Autres.
 
-La 0.0.3 crée une copie avant migration au schéma 005. La version installée 0.0.2 ne sait pas lire cette nouvelle base. Pour essayer les deux vues sans toucher aux données personnelles, utilisez `npm.cmd run demo`. Le parcours automatisé `npm.cmd run test:electron` utilise uniquement des données fictives.
+Les tests Electron utilisent des exemples fictifs. Lancer `npm.cmd run test:electron` pour les fonctions historiques, `npm.cmd run test:electron -- --v1` pour Registre et `npm.cmd run test:persistence` pour la restauration et la réouverture.
 
 La catégorie **Stripboard** permet de noter la longueur, la largeur et le pas des trous en millimètres, ainsi que le type de pistes de la plaque à souder. Toutes ces caractéristiques sont facultatives.

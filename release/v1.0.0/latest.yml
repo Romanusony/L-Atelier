@@ -1,0 +1,15 @@
+version: 1.0.0
+files:
+  - url: Atelier-1.0.0-x64.exe
+    sha512: 3pEjbh9UmxjxRSyuXSgi2lB4LL/YECd3CgNH9fYDaT1ru2Dsdpe1x7YNdizfofXlDAFzDF+jTMH66E8iRrhDhw==
+    size: 124588122
+path: Atelier-1.0.0-x64.exe
+sha512: 3pEjbh9UmxjxRSyuXSgi2lB4LL/YECd3CgNH9fYDaT1ru2Dsdpe1x7YNdizfofXlDAFzDF+jTMH66E8iRrhDhw==
+releaseNotes: |
+  L’Atelier 1.0.0 · Registre
+  Ajout rapide avec reconnaissance des valeurs, tri et recherche par plage.
+  Tableau, galerie et rangements imprimables. Recherche globale par Ctrl K.
+  Projets, tâches, nomenclatures, préparation locale des fichiers PCB et calculateurs.
+  Sauvegarde complète et migration SQLite 007 avec copie préalable. La version 0.0.4 ne peut pas relire le nouveau schéma.
+  Mises à jour automatiques sur activation explicite.
+releaseDate: '2026-12-24T20:57:55.692Z'

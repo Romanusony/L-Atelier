@@ -1,5 +1,6 @@
-Inventaire par emplacement avec galerie, filtre Non rangés et recherche de cases.
-20 catégories illustrées, caractéristiques adaptées à la catégorie et photos locales.
-Stripboard pour les plaques à souder avec longueur, largeur et pas des trous en millimètres.
-Sauvegarde automatique avant migration de la base de données.
-Mises à jour publiques sans jeton GitHub, avec installation à la fermeture et mode manuel facultatif.
+L’Atelier 1.0.0 · Registre
+Ajout rapide avec reconnaissance des valeurs, tri et recherche par plage.
+Tableau, galerie et rangements imprimables. Recherche globale par Ctrl K.
+Projets, tâches, nomenclatures, préparation locale des fichiers PCB et calculateurs.
+Sauvegarde complète et migration SQLite 007 avec copie préalable. La version 0.0.4 ne peut pas relire le nouveau schéma.
+Mises à jour automatiques sur activation explicite.

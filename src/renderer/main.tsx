@@ -1,3 +1,8 @@
+import {Home,StoragePage,SearchAll,SettingsPanel,type Widget} from './Register'
+import {addAction} from './Quick'
+import {Tools} from './Tools'
+import {Board} from './Board'
+import {Wrench,CircuitBoard,Grid3x3} from 'lucide-react'
 import {InventoryTools,PartList} from './Inventory'
 import {PartFields,CategoryManager,partValues} from './PartFields'
 import {canonical,inventory,mountings,place,type Filters,type Category,type Location} from '../main/components.mjs'
@@ -9,26 +14,36 @@ import {Folders,BookOpen,Settings,Pencil} from 'lucide-react'
 import {Workshop,type Offer,type Project} from './Workshop'
 import {Updates,type Update} from './Updates'
 import './style.css'
+import './register.css'
 
-export type Part={location:number|null,mounting:string,photo:string|null,attributes:Record<string,string>,notes:string,edit_version:number,unit_micros:number|null,currency:string,value:string|null,specs:string|null,held:number,id:number,name:string,category:string,mpn:string,lcsc:string,footprint:string,maker:string,qty:number,threshold:number,box:string,drawer:string,slot:string}
+export type Part={auto_name:number,si:number|null,dimension:import('../main/units.mjs').Unit|null,location:number|null,mounting:string,photo:string|null,attributes:Record<string,string>,notes:string,edit_version:number,unit_micros:number|null,currency:string,value:string|null,specs:string|null,held:number,id:number,name:string,category:string,mpn:string,lcsc:string,footprint:string,maker:string,qty:number,threshold:number,box:string,drawer:string,slot:string}
 type Removed=Pick<Part,'id'|'name'|'qty'|'box'|'drawer'|'slot'>
-export type Data={categories:Category[],locations:Location[],offers:Offer[],projects:Project[],demo:boolean,parts:Part[],trash:Removed[],history:{id:number,name:string,delta:number,reason:string,created_at:string}[]}
+export type Data={preferences:{view?:string,widgets?:Widget[],theme?:string},storage:{id:number,name:string,kind:string,cells:number}[],categories:Category[],locations:Location[],offers:Offer[],projects:Project[],demo:boolean,parts:Part[],trash:Removed[],history:{id:number,name:string,delta:number,reason:string,created_at:string}[]}
 declare global { interface Window {atelier:{
  preview(type:string,text:string):Promise<{rows:Offer[],error?:string}>
+ exportInventory():Promise<string>
+ attachment(id:number):Promise<string|null>
+ fabrication(id:number):Promise<string|null>
  exportBom(id:number):Promise<string>
  catalogFile():Promise<Offer[]|null>
  official(link:string):Promise<void>
  update(action:string,confirmed?:boolean):Promise<Update>
  onUpdate(cb:(s:Update)=>void):()=>void
  read():Promise<Data>,save(action:unknown):Promise<{id:number,error?:string}>,backup:()=>Promise<unknown>,restore:()=>Promise<unknown>}} }
-const low=(p:Part)=>p.qty<=p.threshold
-const pages=['Tableau de bord','Inventaire','Journal','Projets','Catalogue composants','Paramètres']
+const low=(p:Part)=>p.qty-p.held<=p.threshold
+const pages=['Accueil','Inventaire','Journal','Projets','Catalogue composants','Paramètres','Rangements','PCB','Outils']
 const labels={maker:'Fabricant',footprint:'Boîtier',mpn:'Référence fabricant',lcsc:'Référence LCSC'}
 function App(){
- const [data,set]=useState<Data>(),[page,go]=useState(0),[filters,filter]=useState<Filters>({}),[gallery,switchView]=useState(false),[alerts,toggle]=useState(false)
+ const [data,set]=useState<Data>(),[page,go]=useState(0),[filters,filter]=useState<Filters>({}),[alerts,toggle]=useState(false)
  const [selected,select]=useState(0),[modal,open]=useState(''),[error,fail]=useState(''),[busy,lock]=useState(false)
  useEffect(()=>{window.atelier.read().then(set).catch(()=>fail('Impossible de lire la base locale.'))},[])
  useEffect(()=>{window.scrollTo(0,0)},[page])
+ useEffect(()=>{
+  const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog')){e.preventDefault();open('search')}}
+  window.addEventListener('keydown',key)
+  return ()=>window.removeEventListener('keydown',key)
+ },[])
+ useEffect(()=>{document.documentElement.dataset.theme=data?.preferences.theme||'light'},[data?.preferences.theme])
  if(!data)return <main>{error||'Ouverture de l’atelier…'}</main>
  const {parts,history,demo,trash}=data
  const warnings=parts.filter(low)
@@ -38,21 +53,34 @@ function App(){
   categories.set(canonical(p.category),(categories.get(canonical(p.category))??0)+p.qty)
   total+=p.qty
  }
- const list=inventory(alerts?warnings:parts,{sort:'alpha',...filters})
- if(!gallery){
+ const view=data.preferences.view??'table'
+ let list:Part[]=[],invalid=''
+ try{list=inventory(alerts?warnings:parts,{sort:page===0?'value':'alpha',...filters})}catch(e){invalid=(e as Error).message}
+ if(view==='location'&&page===1){
   const rank=new Map<number|null,number>([[null,0]])
   data.locations.forEach((l,i)=>rank.set(l.id,i+1))
   list.sort((a,b)=>rank.get(a.location)!-rank.get(b.location)!)
  }
  const current=list.find(p=>p.id===selected)??list[0]
  function navigate(n:number,id=0){fail('');go(n);select(id);filter({});toggle(false)}
- const props={data,list,current,select,open:(name:string)=>{fail('');open(name)},filters,filter,alerts,toggle,gallery,switchView:(v:boolean)=>{select(current?.id??0);switchView(v)}}
+ async function commit(action:object){
+  if(busy)return false
+  lock(true);fail('')
+  try{
+   const result=await window.atelier.save(action)
+   if(result.error){fail(result.error);return false}
+   set(await window.atelier.read())
+   return true
+  }catch{fail('Vérifiez les données locales avant de réessayer.');return false}finally{lock(false)}
+ }
+ const panel={data,save:commit,navigate,filter}
+ const props={data,list,current,select,open:(name:string)=>{fail('');open(name)},filters,filter,alerts:alerts||!!filters.low,toggle:(v:boolean)=>{filter({...filters,low:undefined});toggle(v)},view,switchView:(v:string)=>{select(current?.id??0);commit({type:'preference',key:'view',value:v})}}
  async function saveCategory(action:object){
   lock(true);fail('')
   try{
    const result=await window.atelier.save(action)
    if(result.error){fail(result.error);return}
-   set(await window.atelier.read());open('');filter({...filters,category:undefined})
+   set(await window.atelier.read());open('');filter({...filters,category:undefined,min:undefined,max:undefined})
   }catch{fail('Impossible de vérifier les catégories.')}finally{lock(false)}
  }
  async function recycle(item:Removed,type:'remove'|'restore'){
@@ -77,25 +105,30 @@ function App(){
   const fields=new FormData(e.currentTarget)
   const form=Object.fromEntries(fields)
   try{
-   const result=await window.atelier.save(modal==='edit'?{...partValues(fields),type:'edit',id:current.id,previous:current}:modal==='add'?{...partValues(fields),type:'add'}:
+   const result=await window.atelier.save(modal==='edit'?{...partValues(fields),type:'edit',id:current.id,previous:current}:modal==='add'?addAction(data!,partValues(fields)):
+    form.sign==='set'?{type:'adjust',id:current.id,qty:Number(form.amount),previousQty:current.qty,confirmed:true}:
     {type:'move',id:current.id,delta:Number(form.sign)*Number(form.amount),reason:form.reason})
    if(result.error){fail(result.error);return}
    open('');navigate(1,result.id)
    set(await window.atelier.read())
-  }catch{fail('Vérifiez le journal avant de réessayer.')}finally{lock(false)}
+  }catch(e){fail(e instanceof RangeError?e.message:'Vérifiez le journal avant de réessayer.')}finally{lock(false)}
  }
  const journal=<section><h2>Derniers mouvements {page===0&&<button onClick={()=>navigate(2)}>Journal <ArrowRight/></button>}</h2>
  {history.slice(0,page===0?5:50).map(m=><div className="row" key={m.id}><span>{m.name}<small>{m.reason} · {new Date(m.created_at.replace(' ','T')+'Z').toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</small></span><b className={m.delta<0?'alert':''}>{m.delta>0?'+':''}{m.delta}</b></div>)}
  {!history.length&&<p>Les entrées et sorties apparaîtront ici.</p>}</section>
  return <>
- <header><nav><strong><img src="./atelier.svg" width="40" height="40" alt=""/> L’Atelier</strong>{[LayoutDashboard,Boxes,History,Folders,BookOpen,Settings].map((Icon,j)=><button key={j} className={j===page?'active':''} onClick={()=>navigate(j)}><Icon/>{pages[j]}</button>)}<span><HardDrive/>{demo?'Démo temporaire':'Stock local'}</span></nav></header>
+ <header><nav><strong><img src="./atelier.svg" width="40" height="40" alt=""/> L’Atelier</strong>{[0,1,6,3,7,8,2,4,5].map(j=>{const Icon=[LayoutDashboard,Boxes,History,Folders,BookOpen,Settings,Grid3x3,CircuitBoard,Wrench][j];return <button key={j} className={j===page?'active':''} onClick={()=>navigate(j)}><Icon/>{pages[j]}</button>})}<span><HardDrive/>{demo?'Démo temporaire':'Stock local'}</span></nav></header>
  <main>
- <div className="heading"><h1>{pages[page]}</h1>{page<3&&<button className="primary" onClick={()=>open('add')}><Plus/> Ajouter un composant</button>}</div>
+ <div className="heading"><h1>{page===0?'Le registre de l’atelier':pages[page]}</h1><button className="searchAll" onClick={()=>open('search')}><Search/> Rechercher dans l’atelier　 Ctrl K</button>{page>0&&page<3&&<button className="primary" onClick={()=>open('add')}><Plus/> Ajouter un composant</button>}</div>
  <Updates settings={page===5}/>
- {page===5&&<section className="backupPanel"><h2>Sauvegarde des données</h2><p>Archivez la base locale, les photos et les fichiers de projets avant une migration ou une restauration.</p><div className="tools"><button className="primary" onClick={async()=>{const result=await window.atelier.backup();if(result)fail('Sauvegarde créée.')}}>Sauvegarder maintenant</button><button onClick={async()=>{if(confirm('Remplacer les données locales par cette archive ?')){await window.atelier.restore();location.reload()}}}>Restaurer une archive</button></div>{error&&<p role="status">{error}</p>}</section>}
- {(page===3||page===4)&&<Workshop key={page} data={data} catalog={page===4} refresh={set} navigate={navigate}/>}
+ {page===5&&<SettingsPanel {...panel}/>}
+ {page===6&&<StoragePage {...panel}/>}
+ {page===7&&<Board {...panel} initial={selected}/>}
+ {page===8&&<Tools/>}
+ {page===5&&!demo&&<section className="backupPanel"><h2>Sauvegarde des données</h2><p>Archivez la base locale, les photos et les fichiers de projets avant une migration ou une restauration.</p><div className="tools"><button className="primary" onClick={async()=>{try{if(await window.atelier.backup())fail('Sauvegarde créée.')}catch{fail('Échec de la sauvegarde.')}}}>Sauvegarder maintenant</button><button onClick={async()=>{if(confirm('Remplacer les données locales par cette archive ?')){try{if(await window.atelier.restore())location.reload()}catch{fail('Restauration impossible. Vérifiez l’archive.')}}}}>Restaurer une archive</button></div>{error&&<p role="status">{error}</p>}</section>}
+ {(page===3||page===4)&&<Workshop key={page+'-'+selected} initial={selected} data={data} catalog={page===4} refresh={set} navigate={navigate}/>}
  {error&&!modal&&<p role="alert">{error}</p>}
- {page===0&&<>
+ {page===0&&<><Home {...panel} props={props} full={()=>open('add')}/><details className="more"><summary>Répartition, alertes et mouvements récents</summary>
  <div className="stats">{[PackageOpen,Cpu,MapPin,TriangleAlert].map((Icon,j)=><button key={j} onClick={()=>{navigate(1);toggle(j===3)}}>
  <span><Icon/>{['Pièces en stock','Références','Emplacements','Stocks faibles'][j]}</span>
  <strong>{[total,parts.length,new Set(parts.map(p=>p.location).filter(Boolean)).size,warnings.length][j].toLocaleString('fr-FR')}</strong></button>)}</div>
@@ -104,18 +137,30 @@ function App(){
  {!parts.length&&<p>Ajoutez votre première référence pour commencer.</p>}</section>
  <section><h2>À réapprovisionner <button onClick={()=>{navigate(1);toggle(true)}}>Tout voir <ArrowRight/></button></h2>
  {warnings.slice(0,3).map(p=><button key={p.id} className="row" onClick={()=>navigate(1,p.id)}>{p.name}<b className="alert">{p.qty} / {p.threshold} min.</b></button>)}
- {!warnings.length&&<p>Aucun seuil atteint.</p>}</section></div>{journal}</div></>}
+ {!warnings.length&&<p>Aucun seuil atteint.</p>}</section></div>{journal}</div></details></>}
  {page===2&&journal}
  {page===1&&<>
- <InventoryTools {...props}/>
- <div className="grid inventory"><PartList {...props}/>
+ <InventoryTools {...props}/>{invalid&&<p role="alert">{invalid}</p>}
+ <div className="grid inventory"><PartList key={JSON.stringify(filters)+view} {...props}/>
  {current&&<section className="detail partDetail" key={current.id}><div className="illustration"><img src={partImage(current,data.categories)} alt={current.name}/></div>
  <h2>{current.name}</h2><p>{canonical(current.category)} · {mountings[current.mounting]}</p>
  <div className="row">Emplacement<b>{place(current)}</b></div>
  <div className="row">Stock personnel<b>{current.qty} pièces</b></div>
+ <div className="row">Disponible<b>{current.qty-current.held}</b></div>
  <div className="row">Seuil d’alerte<b>{current.threshold}</b></div>
  <div className="row">Réservé aux projets<b>{current.held} pièces</b></div>
  <button className="primary" onClick={()=>open('move')}><SlidersHorizontal/> Ajuster le stock</button>
+ <details><summary>Réserver pour un projet</summary>
+ {data.projects.filter(p=>!p.archived&&!p.batch).map(p=><button key={p.id} onClick={async()=>{
+ const line=p.lines.find(l=>l.part_id===current.id)
+ if(!line){
+ const qty=prompt('Quantité à inscrire dans la nomenclature de '+p.name,'1')
+ if(!qty||!await commit({type:'line',id:p.id,revision:p.revision,part:current.id,qty}))return
+ }
+ const release=!!line?.reserved
+ if(confirm((release?'Libérer':'Réserver')+' toute la nomenclature de '+p.name+' ?'))await commit({type:release?'release':'reserve',confirmed:true,id:p.id,revision:p.revision+(line?0:1)})
+ }}>{p.name} · {p.lines.some(l=>l.part_id===current.id&&l.reserved)?'Libérer':'Réserver'}</button>)}
+ <button onClick={()=>navigate(3)}>Gérer les projets</button></details>
  <button className="editPart" onClick={()=>{fail('');open('edit')}}><Pencil/> Modifier la fiche</button>
  {Object.entries(current.attributes).map(([k,v])=><div className="row" key={k}>{k}<b>{v}</b></div>)}
  {current.notes&&<p className="notes">{current.notes}</p>}
@@ -125,7 +170,7 @@ function App(){
  {current.unit_micros!=null&&<div className="row">Prix unitaire<b>{(current.unit_micros/1e6).toLocaleString('fr-FR',{maximumFractionDigits:6})} {current.currency}</b></div>}
  <button className="remove" onClick={()=>{fail('');open('remove')}}><Trash2/> Supprimer la fiche</button></section>}</div></>}
  </main>
- {modal&&<dialog className={modal==='add'||modal==='edit'?'partDialog':''} ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={e=>{e.preventDefault();if(!busy){open('');fail('')}}}>
+ {modal==='search'?<SearchAll {...panel} close={()=>open('')}/>:modal&&<dialog className={modal==='add'||modal==='edit'?'partDialog':''} ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={e=>{e.preventDefault();if(!busy){open('');fail('')}}}>
  {modal==='categories'?<CategoryManager data={data} busy={busy} error={error} close={()=>{open('');fail('')}} save={saveCategory}/>:modal==='trash'?<>
  <h2>Corbeille<button aria-label="Fermer" disabled={busy} onClick={()=>open('')}><X/></button></h2>
  {!trash.length&&<p>La corbeille est vide.</p>}
@@ -138,7 +183,7 @@ function App(){
  <div className="actions"><button disabled={busy} onClick={()=>open('')}>Annuler</button>
  <button className="primary" disabled={busy||current.held>0} onClick={()=>recycle(current,'remove')}><Trash2/> Supprimer</button></div>
  </>:<form onSubmit={save}><h2>{modal==='add'?'Nouvelle référence':modal==='edit'?'Modifier la fiche':current.name}<button type="button" aria-label="Fermer" disabled={busy} onClick={()=>{open('');fail('')}}><X/></button></h2>
- {modal==='edit'||modal==='add'?<PartFields data={data} part={modal==='edit'?current:undefined}/>:<div className="fields"><label>Mouvement<select name="sign"><option value="1">Entrée</option><option value="-1">Sortie</option></select></label><label>Quantité<input type="number" min="1" defaultValue="1" name="amount" required/></label><label>Motif<input name="reason" maxLength={150} required/></label></div>}
+ {modal==='edit'||modal==='add'?<PartFields data={data} part={modal==='edit'?current:undefined}/>:<div className="fields"><label>Mouvement<select name="sign"><option value="1">Entrée</option><option value="-1">Sortie</option><option value="set">Fixer le total</option></select></label><label>Quantité<input type="number" min="0" defaultValue="1" name="amount" required/></label><label>Motif<input name="reason" maxLength={150} defaultValue="Ajustement manuel" required/></label></div>}
  {error&&<p role="alert">{error}</p>}<button disabled={busy} className="primary">Confirmer</button></form>}</dialog>}
  </>
 }

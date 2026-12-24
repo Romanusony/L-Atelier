@@ -14,7 +14,8 @@ async function verify(file,expected){
 }
 export function updates(engine,current,notify,profile){
  const manual=profile&&join(profile,'mises-a-jour-manuelles')
- let state={current,enabled:!!engine,automatic:!!(engine&&manual&&!existsSync(manual)),phase:'idle',
+ const consent=profile&&join(profile,'mises-a-jour-autorisees')
+ let state={current,enabled:!!engine,automatic:!!(engine&&manual&&!existsSync(manual)&&existsSync(consent)),phase:'idle',
   message:engine?'Prêt à vérifier les mises à jour.':'Disponible dans la version Windows installée.'}
  let busy=false,file,sha
  function send(changes){
@@ -44,8 +45,8 @@ export function updates(engine,current,notify,profile){
   busy=true
   try{
    if(action==='automatic'&&manual&&typeof confirmed==='boolean'){
-    if(confirmed)rmSync(manual,{force:true})
-    else writeFileSync(manual,'manuel')
+    if(confirmed){writeFileSync(consent,'automatique');rmSync(manual,{force:true})}
+    else{writeFileSync(manual,'manuel');rmSync(consent,{force:true})}
     send({automatic:confirmed})
     if(!confirmed)return state
     action='scheduled'

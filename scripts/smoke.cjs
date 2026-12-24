@@ -46,8 +46,22 @@ async function scenario(){
  if(!data.demo||data.projects[0].lines.length!==2||data.parts[0].qty!==7||!document.body.innerText.includes('Mises à jour'))throw Error('État final incorrect')
  return 'Parcours Electron validé'
 }
-import('../src/main/app.mjs').then(async()=>{
+const entry=process.argv.includes('--archive')?'../release/v'+require('../package.json').version+'/win-unpacked/resources/app.asar/src/main/app.mjs':'../src/main/app.mjs'
+import(entry).then(async()=>{
  const win=BrowserWindow.getAllWindows()[0]
+ if(process.argv.includes('--v1')){
+  const fs=require('node:fs')
+  fs.mkdirSync('.tmp',{recursive:true})
+  const capture=async name=>{
+   await new Promise(resolve=>setTimeout(resolve,300))
+   fs.writeFileSync('.tmp/'+name+'.png',(await win.webContents.capturePage()).resize({width:980}).toPNG())
+  }
+  await capture('home')
+  console.log(await win.webContents.executeJavaScript('('+require('./register-scenario.cjs').toString()+')()'))
+  await capture('stock')
+  win.close()
+  return
+ }
  console.log(await win.webContents.executeJavaScript('('+scenario.toString()+')()'))
  if(process.argv.includes('--captures')){
   require('node:fs').mkdirSync('.tmp',{recursive:true})

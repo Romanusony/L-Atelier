@@ -99,7 +99,7 @@ test('Migration 002 conservatrice avec copie SQLite lisible',t=>{
  const db=openStore(path)
  assert.equal(db.snapshot().projects[0].lines[0].qty,4)
  db.close()
- const copy=new DatabaseSync(join(dir,readdirSync(dir).find(n=>n.includes('avant-v6'))),{readOnly:true})
+ const copy=new DatabaseSync(join(dir,readdirSync(dir).find(n=>n.includes('avant-v7'))),{readOnly:true})
  assert.equal(copy.prepare('PRAGMA user_version').get().user_version,2)
  assert.equal(copy.prepare('SELECT name FROM project').get().name,'Ancien')
  copy.close()
@@ -161,7 +161,7 @@ test('Migration 003 vers 005 et noms historiques après changement de fiche',t=>
   assert.deepEqual(result.history.map(m=>m.name),['Après','Avant'])
   assert.equal(result.projects[0].movements[0].name,'Avant')
   assert.equal(result.parts[0].qty,3)
-  assert(readdirSync(dir).some(f=>f.includes('avant-v6')))
+  assert(readdirSync(dir).some(f=>f.includes('avant-v7')))
  }finally{db.close()}
 })
 
@@ -195,7 +195,7 @@ test('Migration 004 vers 005 avec catégorie libre, photo et emplacement existan
   [7,'Prototype','','ancienne-image','Note fictive','B','2','C'])
  assert.ok(categories.some(c=>c.custom&&c.name==='Prototype'))
  assert.equal(history[0].name,'Essai')
- assert.ok(readdirSync(dir).some(f=>f.includes('avant-v6')))
+ assert.ok(readdirSync(dir).some(f=>f.includes('avant-v7')))
 })
 
 test('Activation, finalisation et fichier KiCad local',t=>{
@@ -211,4 +211,31 @@ test('Activation, finalisation et fichier KiCad local',t=>{
  assert.equal(get().status,'Terminé')
  assert.equal(get().archived,1)
  assert.equal(db.snapshot().parts[0].qty,3)
+})
+
+test('Besoins, tâches, fabrication locale et refus de double consommation',t=>{
+ const {db,act,get}=setup(t)
+ act('line',{part:1,qty:7})
+ assert.equal(get().lines[0].missing,2)
+ assert.throws(()=>act('activate'))
+ act('task',{title:'Vérifier le plan'})
+ act('task',{task:get().tasks[0].id,done:true})
+ act('pcb',{reference:'FICT-001',fabrication:'Deux couches'})
+ for(const [role,name] of [['gerber','face.gbr'],['placement','pose.pos'],['bom','liste.csv']]){
+  act('attachment-add',{role,name,data:Buffer.from('Exemple fictif').toString('base64')})
+ }
+ assert.equal(get().tasks[0].done,1)
+ assert.equal(get().attachments.length,3)
+ assert.equal(get().pcb.reference,'FICT-001')
+ assert.equal(get().progress,100)
+ const pack=db.fabrication(1)
+ assert.equal(pack.files.length,3)
+ assert.equal(pack.missing[0].missing,2)
+ assert.match(pack.bom,/FICT-1/)
+ db.change({type:'adjust',id:1,previousQty:5,qty:15,confirmed:true})
+ act('activate')
+ assert.throws(()=>act('assemble'))
+ act('finish')
+ assert.throws(()=>act('finish'))
+ assert.equal(db.snapshot().parts[0].qty,8)
 })

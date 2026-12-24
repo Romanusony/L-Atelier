@@ -34,8 +34,8 @@ test('Rangement facultatif, attribution, déplacement, retrait et recherche',t=>
 })
 test('Chaque montage est indépendant de la catégorie et les attributs sont facultatifs',t=>{
  const {db,edit,read}=setup(t)
- assert.equal(standard.length,20)
- assert.equal(new Set(standard.map(c=>illustration(c))).size,20)
+ assert.equal(standard.length,22)
+ assert.equal(new Set(standard.map(c=>illustration(c))).size,22)
  for(const category of standard){
   db.change({type:'add',name:'Essai',category})
   for(const mounting of Object.keys(mountings)){

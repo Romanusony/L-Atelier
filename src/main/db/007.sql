@@ -1,0 +1,22 @@
+-- Transaction et reprise des valeurs pilotées par store.mjs.
+ALTER TABLE part ADD COLUMN auto_name INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE part ADD COLUMN si REAL;
+ALTER TABLE part ADD COLUMN dimension TEXT;
+ALTER TABLE part ADD COLUMN electrical TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE part ADD COLUMN added TEXT;
+ALTER TABLE part ADD COLUMN modified TEXT;
+UPDATE part SET added=(SELECT min(created_at) FROM movement WHERE part_id=part.id);
+CREATE INDEX part_value ON part(dimension,si);
+
+CREATE TRIGGER part_dates AFTER INSERT ON part BEGIN
+ UPDATE part SET added=CURRENT_TIMESTAMP,modified=CURRENT_TIMESTAMP WHERE id=NEW.id;
+END;
+ALTER TABLE project ADD COLUMN created TEXT;
+CREATE TRIGGER project_date AFTER INSERT ON project BEGIN
+ UPDATE project SET created=CURRENT_TIMESTAMP WHERE id=NEW.id;
+END;
+CREATE TABLE task(id INTEGER PRIMARY KEY,project_id INTEGER NOT NULL REFERENCES project,title TEXT NOT NULL,done INTEGER NOT NULL DEFAULT 0 CHECK(done IN(0,1))) STRICT;
+CREATE TABLE pcb(project_id INTEGER PRIMARY KEY REFERENCES project,reference TEXT NOT NULL,fabrication TEXT NOT NULL) STRICT;
+CREATE TABLE storage(id INTEGER PRIMARY KEY,name TEXT UNIQUE NOT NULL,kind TEXT NOT NULL,cells INTEGER NOT NULL) STRICT;
+CREATE TABLE preference(key TEXT PRIMARY KEY,payload TEXT NOT NULL) STRICT;
+PRAGMA user_version=7;

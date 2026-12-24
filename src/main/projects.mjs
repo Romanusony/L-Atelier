@@ -23,12 +23,30 @@ function lines(db,id){
  return db.prepare(`SELECT b.*,coalesce(nullif(p.mpn,''),b.reference) mpn,p.lcsc,p.name,coalesce(a.qty-a.held,0) free,
   l.box,l.drawer,l.slot FROM bom b LEFT JOIN part p ON p.id=b.part_id
   LEFT JOIN available a ON a.id=p.id LEFT JOIN primary_bin x ON x.part_id=p.id
-  LEFT JOIN location l ON l.id=x.location_id WHERE b.project_id=? ORDER BY b.id`).all(id)
+  LEFT JOIN location l ON l.id=x.location_id WHERE b.project_id=? ORDER BY b.id`).all(id).map(l=>({...l,missing:Math.max(0,l.qty-l.reserved-l.free)}))
+}
+function taskSummary(db,p){
+ const tasks=db.prepare('SELECT * FROM task WHERE project_id=? ORDER BY id').all(p.id)
+ const done=tasks.filter(t=>t.done).length
+ const progress=p.status==='Terminé'?100:tasks.length?Math.round(done*100/tasks.length):0
+ return {tasks,progress}
+}
+export function fabrication(db,id){
+ const pcb=db.prepare('SELECT * FROM pcb WHERE project_id=?').get(id)
+ check(pcb,'Projet PCB introuvable')
+ const files=db.prepare("SELECT name,kind,sha256,data FROM attachment WHERE project_id=? AND kind IN ('gerber','placement','bom') ORDER BY id").all(id)
+ check(files.some(f=>f.kind==='gerber'),'Ajoutez les Gerber')
+ for(const f of files)check(createHash('sha256').update(f.data).digest('hex')===f.sha256,'Fichier endommagé')
+ const bom=lines(db,id)
+ return {pcb,files,bom:exportBom(bom),missing:bom.filter(l=>l.missing>0)}
 }
 export function workspace(db){
  return {
   offers:db.prepare('SELECT * FROM offer ORDER BY code').all().map(r=>({...JSON.parse(r.payload),synced:r.synced})),
-  projects:db.prepare('SELECT * FROM project ORDER BY id DESC').all().map(p=>({...p,attachments:db.prepare('SELECT id,name,mime,size,sha256,kind FROM attachment WHERE project_id=? ORDER BY id').all(p.id),lines:lines(db,p.id),
+  projects:db.prepare('SELECT * FROM project ORDER BY id DESC').all().map(p=>({...p,
+   ...taskSummary(db,p),
+   pcb:db.prepare('SELECT * FROM pcb WHERE project_id=?').get(p.id),
+   attachments:db.prepare('SELECT id,name,mime,size,sha256,kind FROM attachment WHERE project_id=? ORDER BY id').all(p.id),lines:lines(db,p.id),
    movements:db.prepare('SELECT m.*,p.name FROM movement m JOIN movement_label p ON p.movement_id=m.id WHERE project_id=? ORDER BY m.id DESC').all(p.id)}))
  }
 }
@@ -58,7 +76,7 @@ export function projectAction(db,a){
  const p=one('SELECT * FROM project WHERE id=?',id)
  check(p&&p.revision===a.revision,'Projet modifié, rouvrez la fiche')
  if(a.type==='activate'||a.type==='finish'){
-  check(!p.archived&&!p.active||a.type==='finish','Projet déjà actif ou archivé')
+  check(a.confirmed===true&&!p.archived&&!p.batch&&(a.type==='finish'?p.active:!p.active),'Action non confirmée ou projet déjà traité')
   const projectLines=lines(db,id)
   check(projectLines.length,'BOM vide')
   const journal=(part,bin,qty,reason,key)=>run('INSERT INTO movement(part_id,location_id,delta,reason,project_id,operation_key) VALUES(?,?,?,?,?,?)',part,bin,qty,reason,id,key)
@@ -95,17 +113,30 @@ export function projectAction(db,a){
   run('UPDATE project SET batch=NULL WHERE id=?',id)
   return id
  }
+ if(a.type==='task'){
+  if(a.task)check(typeof a.done==='boolean'&&run('UPDATE task SET done=? WHERE id=? AND project_id=?',Number(a.done),a.task,id).changes)
+  else run('INSERT INTO task(project_id,title) VALUES(?,?)',id,clean(a.title,250,true))
+  return id
+ }
+ if(a.type==='pcb'){
+  run('INSERT INTO pcb VALUES(?,?,?) ON CONFLICT(project_id) DO UPDATE SET reference=excluded.reference,fabrication=excluded.fabrication',id,clean(a.reference??''),clean(a.fabrication??'',4000))
+  return id
+ }
  if(a.type==='attachment-add'){
   check(a.confirmed===true&&typeof a.name==='string'&&a.name.length<=180&&typeof a.data==='string'&&a.data.length<=20_000_000,'Fichier invalide')
-  const allowed=['.kicad_pro','.kicad_pcb','.kicad_sch','.stl','.step','.csv','.pdf','.png','.jpg','.jpeg']
+  const role=a.role??'project'
+  check(!/[\\/:\x00-\x1f]/.test(a.name)&&/^[A-Za-z0-9+/]+={0,2}$/.test(a.data),'Nom ou contenu incorrect')
+  const allowed=role==='gerber'?['.gbr','.gtl','.gbl','.gts','.gbs','.gto','.gbo','.gko','.drl','.zip']:
+   role==='placement'?['.csv','.pos','.txt']:role==='bom'?['.csv']:role!=='project'?[]:['.kicad_pro','.kicad_pcb','.kicad_sch','.stl','.step','.csv','.pdf','.png','.jpg','.jpeg']
   const lower=a.name.toLowerCase();check(allowed.some(ext=>lower.endsWith(ext)),'Type de fichier non pris en charge')
-  const data=Buffer.from(a.data,'base64');check(data.length<=10*1024*1024,'Fichier trop volumineux')
+  const data=Buffer.from(a.data,'base64');check(data.length&&data.toString('base64')===a.data&&data.length<=10*1024*1024,'Fichier trop volumineux')
   const sha=createHash('sha256').update(data).digest('hex')
-  run('INSERT INTO attachment(project_id,relative_path,name,mime,size,sha256,kind,data) VALUES(?,?,?,?,?,?,?,?)',id,a.name,a.name,a.mime||'application/octet-stream',data.length,sha,'project',data)
+  run('INSERT INTO attachment(project_id,relative_path,name,mime,size,sha256,kind,data) VALUES(?,?,?,?,?,?,?,?)',id,a.name,a.name,a.mime||'application/octet-stream',data.length,sha,role,data)
   return id
  }
  check(!p.batch,'Assemblage déjà effectué')
  if(['reserve','release','assemble'].includes(a.type)){
+  check(!(a.type==='assemble'&&p.active),'Utilisez Terminer le projet actif')
   check(a.confirmed===true&&list.length,'Confirmation requise ou BOM vide')
   if(a.type==='release'){
    check(held)
