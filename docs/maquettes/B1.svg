@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">
+<rect x="0" y="0" width="1280" height="800" rx="0" fill="#0e141b" stroke="#0e141b"/>
+<rect x="0" y="0" width="1280" height="76" rx="0" fill="#161f29" stroke="#2b3a49"/>
+<path d="M0 12h7l4-12 7 24 5-12h9" fill="none" stroke="#45e3b5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(28 26)"/>
+<text x="72" y="46" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="23" font-weight="700">Signal</text>
+<path d="M1 1h7v7H1z M12 1h7v7h-7z M1 12h7v7H1z M12 12h7v7h-7z" fill="none" stroke="#9bafc0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(260 29)"/>
+<text x="292" y="45" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="16" font-weight="500">Accueil</text>
+<rect x="403" y="17" width="142" height="44" rx="4" fill="#193c36" stroke="#193c36"/>
+<path d="M1 2h18v7H1z M1 11h18v7H1z M8 5h4 M8 14h4" fill="none" stroke="#45e3b5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(417 29)"/>
+<text x="449" y="45" text-anchor="start" fill="#45e3b5" font-family="Consolas, monospace" font-size="16" font-weight="700">Inventaire</text>
+<path d="M1 4h7l3 3h8v11H1z" fill="none" stroke="#9bafc0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(574 29)"/>
+<text x="606" y="45" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="16" font-weight="500">Projets</text>
+<path d="M1 1h4l3 12h9l3-9H6 M9 17v1 M16 17v1" fill="none" stroke="#9bafc0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(731 29)"/>
+<text x="763" y="45" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="16" font-weight="500">Achats</text>
+<path d="M2 17L17 2l2 2L4 19z M2 2l5 5 M13 13l5 5" fill="none" stroke="#9bafc0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(888 29)"/>
+<text x="920" y="45" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="16" font-weight="500">Outils</text>
+<text x="1240" y="45" text-anchor="end" fill="#45e3b5" font-family="Consolas, monospace" font-size="14" font-weight="600">●  Mode local</text>
+<text x="40" y="150" text-anchor="start" fill="#edf6fc" font-family="Segoe UI, Arial" font-size="32" font-weight="650">Inventaire</text>
+<rect x="1040" y="117" width="200" height="42" rx="4" fill="#45e3b5" stroke="#45e3b5"/>
+<text x="1140" y="143" text-anchor="middle" fill="#0e141b" font-family="Consolas, monospace" font-size="15" font-weight="600">+  Ajouter une fiche</text>
+<rect x="866" y="117" width="156" height="42" rx="4" fill="#161f29" stroke="#2b3a49"/>
+<text x="944" y="143" text-anchor="middle" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">Importer CSV</text>
+<rect x="40" y="177" width="690" height="42" rx="8" fill="#161f29" stroke="#2b3a49"/>
+<path d="M15 8a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M13 13l6 6" fill="none" stroke="#9bafc0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(55 188)"/>
+<text x="90" y="204" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="16" font-weight="400">Nom, valeur ou référence LCSC…</text>
+<rect x="746" y="177" width="186" height="42" rx="4" fill="#161f29" stroke="#2b3a49"/>
+<text x="839" y="203" text-anchor="middle" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">Catégories   ↓</text>
+<rect x="944" y="177" width="154" height="42" rx="4" fill="#161f29" stroke="#2b3a49"/>
+<text x="1021" y="203" text-anchor="middle" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">Stock faible · 3</text>
+<rect x="1110" y="177" width="130" height="42" rx="4" fill="#161f29" stroke="#2b3a49"/>
+<text x="1175" y="203" text-anchor="middle" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">Filtres  +</text>
+<rect x="40" y="247" width="814" height="484" rx="5" fill="#161f29" stroke="#2b3a49"/>
+<text x="62" y="277" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="14" font-weight="600">Composant</text>
+<text x="306.2" y="277" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="14" font-weight="600">Boîtier</text>
+<text x="428.3" y="277" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="14" font-weight="600">Tiroir</text>
+<text x="534.1199999999999" y="277" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="14" font-weight="600">Stock</text>
+<text x="631.8" y="277" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="14" font-weight="600">Seuil</text>
+<text x="721.34" y="277" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="14" font-weight="600">État</text>
+<rect x="41" y="295" width="812" height="48" rx="0" fill="#193c36" stroke="#193c36"/>
+<rect x="40" y="295" width="814" height="0.6" rx="0" fill="#2b3a49" stroke="#2b3a49"/>
+<text x="62" y="324" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">ESP32-WROOM-32</text>
+<text x="306.2" y="324" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">SMD</text>
+<text x="428.3" y="324" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">A · 03</text>
+<text x="534.1199999999999" y="324" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">8</text>
+<text x="631.8" y="324" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="15" font-weight="400">3</text>
+<text x="721.34" y="324" text-anchor="start" fill="#45e3b5" font-family="Consolas, monospace" font-size="15" font-weight="400">Disponible</text>
+<rect x="40" y="343" width="814" height="0.6" rx="0" fill="#2b3a49" stroke="#2b3a49"/>
+<text x="62" y="372" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">BME280</text>
+<text x="306.2" y="372" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">LGA-8</text>
+<text x="428.3" y="372" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">B · 12</text>
+<text x="534.1199999999999" y="372" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">2</text>
+<text x="631.8" y="372" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="15" font-weight="400">5</text>
+<text x="721.34" y="372" text-anchor="start" fill="#ffb36b" font-family="Consolas, monospace" font-size="15" font-weight="400">Faible</text>
+<rect x="40" y="391" width="814" height="0.6" rx="0" fill="#2b3a49" stroke="#2b3a49"/>
+<text x="62" y="420" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">Résistance 10 kΩ</text>
+<text x="306.2" y="420" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">0603</text>
+<text x="428.3" y="420" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">C · 04</text>
+<text x="534.1199999999999" y="420" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">240</text>
+<text x="631.8" y="420" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="15" font-weight="400">50</text>
+<text x="721.34" y="420" text-anchor="start" fill="#45e3b5" font-family="Consolas, monospace" font-size="15" font-weight="400">Disponible</text>
+<rect x="40" y="439" width="814" height="0.6" rx="0" fill="#2b3a49" stroke="#2b3a49"/>
+<text x="62" y="468" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">LED rouge</text>
+<text x="306.2" y="468" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">5 mm</text>
+<text x="428.3" y="468" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">D · 08</text>
+<text x="534.1199999999999" y="468" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">4</text>
+<text x="631.8" y="468" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="15" font-weight="400">10</text>
+<text x="721.34" y="468" text-anchor="start" fill="#ffb36b" font-family="Consolas, monospace" font-size="15" font-weight="400">Faible</text>
+<rect x="40" y="487" width="814" height="0.6" rx="0" fill="#2b3a49" stroke="#2b3a49"/>
+<text x="62" y="516" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">AMS1117-3.3</text>
+<text x="306.2" y="516" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">SOT-223</text>
+<text x="428.3" y="516" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">A · 06</text>
+<text x="534.1199999999999" y="516" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">16</text>
+<text x="631.8" y="516" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="15" font-weight="400">5</text>
+<text x="721.34" y="516" text-anchor="start" fill="#45e3b5" font-family="Consolas, monospace" font-size="15" font-weight="400">Disponible</text>
+<rect x="40" y="535" width="814" height="0.6" rx="0" fill="#2b3a49" stroke="#2b3a49"/>
+<text x="62" y="564" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">100 nF · X7R</text>
+<text x="306.2" y="564" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">0805</text>
+<text x="428.3" y="564" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">C · 07</text>
+<text x="534.1199999999999" y="564" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">82</text>
+<text x="631.8" y="564" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="15" font-weight="400">20</text>
+<text x="721.34" y="564" text-anchor="start" fill="#45e3b5" font-family="Consolas, monospace" font-size="15" font-weight="400">Disponible</text>
+<rect x="40" y="583" width="814" height="0.6" rx="0" fill="#2b3a49" stroke="#2b3a49"/>
+<text x="62" y="612" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">2N2222A</text>
+<text x="306.2" y="612" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">TO-92</text>
+<text x="428.3" y="612" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">B · 02</text>
+<text x="534.1199999999999" y="612" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">0</text>
+<text x="631.8" y="612" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="15" font-weight="400">4</text>
+<text x="721.34" y="612" text-anchor="start" fill="#ffb36b" font-family="Consolas, monospace" font-size="15" font-weight="400">Épuisé</text>
+<rect x="40" y="631" width="814" height="0.6" rx="0" fill="#2b3a49" stroke="#2b3a49"/>
+<text x="62" y="660" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">USB type C</text>
+<text x="306.2" y="660" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">16 pins</text>
+<text x="428.3" y="660" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">D · 02</text>
+<text x="534.1199999999999" y="660" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">12</text>
+<text x="631.8" y="660" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="15" font-weight="400">4</text>
+<text x="721.34" y="660" text-anchor="start" fill="#45e3b5" font-family="Consolas, monospace" font-size="15" font-weight="400">Disponible</text>
+<rect x="40" y="679" width="814" height="0.6" rx="0" fill="#2b3a49" stroke="#2b3a49"/>
+<text x="62" y="708" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">NE555P</text>
+<text x="306.2" y="708" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">DIP-8</text>
+<text x="428.3" y="708" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="400">B · 07</text>
+<text x="534.1199999999999" y="708" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="15" font-weight="600">7</text>
+<text x="631.8" y="708" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="15" font-weight="400">2</text>
+<text x="721.34" y="708" text-anchor="start" fill="#45e3b5" font-family="Consolas, monospace" font-size="15" font-weight="400">Disponible</text>
+<rect x="874" y="247" width="366" height="484" rx="5" fill="#161f29" stroke="#2b3a49"/>
+<text x="898" y="280" text-anchor="start" fill="#45e3b5" font-family="Consolas, monospace" font-size="14" font-weight="600">FICHE  /  A · 03</text>
+<g transform="translate(994 301) scale(1.3)"><rect x="17" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="27" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="37" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="47" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="57" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="67" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="77" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="10" y="9" width="80" height="42" rx="4" fill="#165447" stroke="#165447"/>
+<rect x="17" y="15" width="5" height="5" rx="2" fill="#d6b66e" stroke="#d6b66e"/>
+<rect x="32" y="12" width="54" height="36" rx="2" fill="#b9c3c4" stroke="#b9c3c4"/>
+<text x="59" y="34" text-anchor="middle" fill="#38464a" font-family="Consolas, monospace" font-size="11" font-weight="700">ESP32</text>
+</g><text x="898" y="422" text-anchor="start" fill="#edf6fc" font-family="Consolas, monospace" font-size="23" font-weight="700">ESP32-WROOM-32</text>
+<text x="898" y="464" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="15" font-weight="400">Fabricant</text>
+<text x="1215" y="464" text-anchor="end" fill="#edf6fc" font-family="Consolas, monospace" font-size="16" font-weight="600">Espressif</text>
+<text x="898" y="503" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="15" font-weight="400">Alimentation</text>
+<text x="1215" y="503" text-anchor="end" fill="#edf6fc" font-family="Consolas, monospace" font-size="16" font-weight="600">3,3 V</text>
+<text x="898" y="542" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="15" font-weight="400">Empreinte</text>
+<text x="1215" y="542" text-anchor="end" fill="#edf6fc" font-family="Consolas, monospace" font-size="16" font-weight="600">SMD</text>
+<text x="898" y="581" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="15" font-weight="400">Stock personnel</text>
+<text x="1215" y="581" text-anchor="end" fill="#edf6fc" font-family="Consolas, monospace" font-size="16" font-weight="600">8 pièces</text>
+<text x="898" y="620" text-anchor="start" fill="#9bafc0" font-family="Consolas, monospace" font-size="15" font-weight="400">Seuil</text>
+<text x="1215" y="620" text-anchor="end" fill="#edf6fc" font-family="Consolas, monospace" font-size="16" font-weight="600">3 pièces</text>
+<rect x="898" y="664" width="318" height="42" rx="4" fill="#45e3b5" stroke="#45e3b5"/>
+<text x="1057" y="690" text-anchor="middle" fill="#0e141b" font-family="Consolas, monospace" font-size="15" font-weight="600">Ajuster le stock</text>
+</svg>

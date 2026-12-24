@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">
+<rect x="0" y="0" width="1280" height="800" rx="0" fill="#f8f5ed" stroke="#f8f5ed"/>
+<rect x="0" y="0" width="1280" height="76" rx="0" fill="#f8f5ed" stroke="#deddd0"/>
+<path d="M0 12h7l4-12 7 24 5-12h9" fill="none" stroke="#22654f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(28 26)"/>
+<text x="72" y="46" text-anchor="start" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="700">Casier</text>
+<path d="M1 1h7v7H1z M12 1h7v7h-7z M1 12h7v7H1z M12 12h7v7h-7z" fill="none" stroke="#696d60" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(260 29)"/>
+<text x="292" y="45" text-anchor="start" fill="#696d60" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="500">Accueil</text>
+<rect x="403" y="17" width="142" height="44" rx="10" fill="#e0ede1" stroke="#e0ede1"/>
+<path d="M1 2h18v7H1z M1 11h18v7H1z M8 5h4 M8 14h4" fill="none" stroke="#22654f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(417 29)"/>
+<text x="449" y="45" text-anchor="start" fill="#22654f" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Inventaire</text>
+<path d="M1 4h7l3 3h8v11H1z" fill="none" stroke="#696d60" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(574 29)"/>
+<text x="606" y="45" text-anchor="start" fill="#696d60" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="500">Projets</text>
+<path d="M1 1h4l3 12h9l3-9H6 M9 17v1 M16 17v1" fill="none" stroke="#696d60" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(731 29)"/>
+<text x="763" y="45" text-anchor="start" fill="#696d60" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="500">Achats</text>
+<path d="M2 17L17 2l2 2L4 19z M2 2l5 5 M13 13l5 5" fill="none" stroke="#696d60" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(888 29)"/>
+<text x="920" y="45" text-anchor="start" fill="#696d60" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="500">Outils</text>
+<text x="1240" y="45" text-anchor="end" fill="#22654f" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600">●  Mode local</text>
+<text x="40" y="150" text-anchor="start" fill="#262f28" font-family="Georgia, serif" font-size="40" font-weight="400">Inventaire</text>
+<rect x="1040" y="117" width="200" height="42" rx="21" fill="#22654f" stroke="#22654f"/>
+<text x="1140" y="143" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">+  Ajouter une fiche</text>
+<rect x="866" y="117" width="156" height="42" rx="21" fill="#fffefa" stroke="#deddd0"/>
+<text x="944" y="143" text-anchor="middle" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">Importer CSV</text>
+<rect x="40" y="177" width="690" height="42" rx="8" fill="#fffefa" stroke="#deddd0"/>
+<path d="M15 8a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M13 13l6 6" fill="none" stroke="#696d60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(55 188)"/>
+<text x="90" y="204" text-anchor="start" fill="#696d60" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="400">Nom, valeur ou référence LCSC…</text>
+<rect x="746" y="177" width="186" height="42" rx="21" fill="#fffefa" stroke="#deddd0"/>
+<text x="839" y="203" text-anchor="middle" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">Catégories   ↓</text>
+<rect x="944" y="177" width="154" height="42" rx="21" fill="#fffefa" stroke="#deddd0"/>
+<text x="1021" y="203" text-anchor="middle" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">Stock faible · 3</text>
+<rect x="1110" y="177" width="130" height="42" rx="21" fill="#fffefa" stroke="#deddd0"/>
+<text x="1175" y="203" text-anchor="middle" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">Filtres  +</text>
+<rect x="40" y="247" width="388" height="231" rx="18" fill="#fffefa" stroke="#deddd0"/>
+<rect x="54" y="261" width="360" height="104" rx="11" fill="#dbeae2" stroke="#dbeae2"/>
+<g transform="translate(170 275) scale(1.25)"><rect x="17" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="27" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="37" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="47" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="57" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="67" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="77" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="10" y="9" width="80" height="42" rx="4" fill="#165447" stroke="#165447"/>
+<rect x="17" y="15" width="5" height="5" rx="2" fill="#d6b66e" stroke="#d6b66e"/>
+<rect x="32" y="12" width="54" height="36" rx="2" fill="#b9c3c4" stroke="#b9c3c4"/>
+<text x="59" y="34" text-anchor="middle" fill="#38464a" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700">ESP32</text>
+</g><text x="61" y="398" text-anchor="start" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="600">ESP32-WROOM-32</text>
+<text x="61" y="423" text-anchor="start" fill="#696d60" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="400">Module Wi-Fi   /   SMD</text>
+<text x="61" y="456" text-anchor="start" fill="#22654f" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">Tiroir A · 03</text>
+<text x="406" y="456" text-anchor="end" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600">8 en stock</text>
+<rect x="446" y="247" width="388" height="231" rx="18" fill="#fffefa" stroke="#deddd0"/>
+<rect x="460" y="261" width="360" height="104" rx="11" fill="#e9e9df" stroke="#e9e9df"/>
+<g transform="translate(576 275) scale(1.25)"><rect x="17" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="27" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="37" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="47" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="57" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="67" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="77" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="10" y="9" width="80" height="42" rx="4" fill="#28323a" stroke="#28323a"/>
+<rect x="17" y="15" width="5" height="5" rx="2" fill="#d6b66e" stroke="#d6b66e"/>
+<text x="50" y="34" text-anchor="middle" fill="#e1e8eb" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">BME</text>
+</g><text x="467" y="398" text-anchor="start" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="600">BME280</text>
+<text x="467" y="423" text-anchor="start" fill="#696d60" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="400">Capteur   /   LGA-8</text>
+<text x="467" y="456" text-anchor="start" fill="#22654f" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">Tiroir B · 12</text>
+<text x="812" y="456" text-anchor="end" fill="#b64720" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600">2  •  Faible</text>
+<rect x="852" y="247" width="388" height="231" rx="18" fill="#fffefa" stroke="#deddd0"/>
+<rect x="866" y="261" width="360" height="104" rx="11" fill="#f6e8cd" stroke="#f6e8cd"/>
+<g transform="translate(982 275) scale(1.25)"><rect x="0" y="29" width="100" height="2" rx="0" fill="#949c9a" stroke="#949c9a"/>
+<rect x="18" y="18" width="64" height="24" rx="9" fill="#eac389" stroke="#eac389"/>
+<rect x="27" y="18" width="5" height="24" rx="0" fill="#914938" stroke="#914938"/>
+<rect x="39" y="18" width="5" height="24" rx="0" fill="#282b2e" stroke="#282b2e"/>
+<rect x="51" y="18" width="5" height="24" rx="0" fill="#f06f32" stroke="#f06f32"/>
+<rect x="69" y="18" width="5" height="24" rx="0" fill="#b08443" stroke="#b08443"/>
+</g><text x="873" y="398" text-anchor="start" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="600">Résistance 10 kΩ</text>
+<text x="873" y="423" text-anchor="start" fill="#696d60" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="400">Résistance   /   0603</text>
+<text x="873" y="456" text-anchor="start" fill="#22654f" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">Tiroir C · 04</text>
+<text x="1218" y="456" text-anchor="end" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600">240 en stock</text>
+<rect x="40" y="496" width="388" height="231" rx="18" fill="#fffefa" stroke="#deddd0"/>
+<rect x="54" y="510" width="360" height="104" rx="11" fill="#f8e3d8" stroke="#f8e3d8"/>
+<g transform="translate(170 524) scale(1.25)"><rect x="42" y="27" width="3" height="33" rx="0" fill="#858b90" stroke="#858b90"/>
+<rect x="56" y="27" width="3" height="29" rx="0" fill="#858b90" stroke="#858b90"/>
+<rect x="33" y="0" width="34" height="40" rx="16" fill="#d7442e" stroke="#d7442e"/>
+<rect x="30" y="34" width="40" height="6" rx="2" fill="#ad382a" stroke="#ad382a"/>
+<rect x="39" y="9" width="4" height="14" rx="2" fill="#ff998b" stroke="#ff998b"/>
+</g><text x="61" y="647" text-anchor="start" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="600">LED rouge</text>
+<text x="61" y="672" text-anchor="start" fill="#696d60" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="400">Diode   /   5 mm</text>
+<text x="61" y="705" text-anchor="start" fill="#22654f" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">Tiroir D · 08</text>
+<text x="406" y="705" text-anchor="end" fill="#b64720" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600">4  •  Faible</text>
+<rect x="446" y="496" width="388" height="231" rx="18" fill="#fffefa" stroke="#deddd0"/>
+<rect x="460" y="510" width="360" height="104" rx="11" fill="#e2e8eb" stroke="#e2e8eb"/>
+<g transform="translate(576 524) scale(1.25)"><rect x="17" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="27" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="37" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="47" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="57" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="67" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="77" y="1" width="6" height="58" rx="1" fill="#b3babb" stroke="#b3babb"/>
+<rect x="10" y="9" width="80" height="42" rx="4" fill="#28323a" stroke="#28323a"/>
+<rect x="17" y="15" width="5" height="5" rx="2" fill="#d6b66e" stroke="#d6b66e"/>
+<text x="50" y="34" text-anchor="middle" fill="#e1e8eb" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">1117</text>
+</g><text x="467" y="647" text-anchor="start" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="600">AMS1117-3.3</text>
+<text x="467" y="672" text-anchor="start" fill="#696d60" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="400">Régulateur   /   SOT-223</text>
+<text x="467" y="705" text-anchor="start" fill="#22654f" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">Tiroir A · 06</text>
+<text x="812" y="705" text-anchor="end" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600">16 en stock</text>
+<rect x="852" y="496" width="388" height="231" rx="18" fill="#fffefa" stroke="#deddd0"/>
+<rect x="866" y="510" width="360" height="104" rx="11" fill="#efe7de" stroke="#efe7de"/>
+<g transform="translate(982 524) scale(1.25)"><rect x="16" y="12" width="68" height="36" rx="5" fill="#9b663b" stroke="#9b663b"/>
+<rect x="15" y="12" width="15" height="36" rx="4" fill="#aeb9bd" stroke="#aeb9bd"/>
+<rect x="70" y="12" width="15" height="36" rx="4" fill="#aeb9bd" stroke="#aeb9bd"/>
+</g><text x="873" y="647" text-anchor="start" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="600">100 nF · X7R</text>
+<text x="873" y="672" text-anchor="start" fill="#696d60" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="400">Condensateur   /   0805</text>
+<text x="873" y="705" text-anchor="start" fill="#22654f" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">Tiroir C · 07</text>
+<text x="1218" y="705" text-anchor="end" fill="#262f28" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600">82 en stock</text>
+</svg>

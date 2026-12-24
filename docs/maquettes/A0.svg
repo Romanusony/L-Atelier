@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">
+<rect x="0" y="0" width="1280" height="800" rx="0" fill="#f3f6fb" stroke="#f3f6fb"/>
+<rect x="0" y="0" width="198" height="800" rx="0" fill="#ffffff" stroke="#dbe3ee"/>
+<path d="M0 12h7l4-12 7 24 5-12h9" fill="none" stroke="#295be8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(28 26)"/>
+<text x="72" y="46" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="700">L’Atelier</text>
+<rect x="14" y="92" width="170" height="44" rx="10" fill="#e9efff" stroke="#e9efff"/>
+<path d="M1 1h7v7H1z M12 1h7v7h-7z M1 12h7v7H1z M12 12h7v7h-7z" fill="none" stroke="#295be8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(28 104)"/>
+<text x="60" y="120" text-anchor="start" fill="#295be8" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Accueil</text>
+<path d="M1 2h18v7H1z M1 11h18v7H1z M8 5h4 M8 14h4" fill="none" stroke="#586c85" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(28 161)"/>
+<text x="60" y="177" text-anchor="start" fill="#586c85" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="500">Inventaire</text>
+<path d="M1 4h7l3 3h8v11H1z" fill="none" stroke="#586c85" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(28 218)"/>
+<text x="60" y="234" text-anchor="start" fill="#586c85" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="500">Projets</text>
+<path d="M1 1h4l3 12h9l3-9H6 M9 17v1 M16 17v1" fill="none" stroke="#586c85" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(28 275)"/>
+<text x="60" y="291" text-anchor="start" fill="#586c85" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="500">Achats</text>
+<path d="M2 17L17 2l2 2L4 19z M2 2l5 5 M13 13l5 5" fill="none" stroke="#586c85" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(28 332)"/>
+<text x="60" y="348" text-anchor="start" fill="#586c85" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="500">Outils</text>
+<text x="28" y="753" text-anchor="start" fill="#295be8" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600">●  Mode local</text>
+<text x="234" y="68" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial" font-size="32" font-weight="650">Tableau de bord</text>
+<rect x="1040" y="35" width="200" height="42" rx="8" fill="#295be8" stroke="#295be8"/>
+<text x="1140" y="61" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">+  Nouveau projet</text>
+<rect x="866" y="35" width="156" height="42" rx="8" fill="#ffffff" stroke="#dbe3ee"/>
+<text x="944" y="61" text-anchor="middle" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">Entrée de stock</text>
+<rect x="234" y="110" width="239.5" height="114" rx="12" fill="#295be8" stroke="#295be8"/>
+<text x="254" y="142" text-anchor="start" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="500">Pièces en stock</text>
+<text x="254" y="196" text-anchor="start" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="600">2 486</text>
+<rect x="489.5" y="110" width="239.5" height="114" rx="12" fill="#ffffff" stroke="#dbe3ee"/>
+<text x="509.5" y="142" text-anchor="start" fill="#586c85" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="500">Références</text>
+<text x="509.5" y="196" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="600">184</text>
+<rect x="745" y="110" width="239.5" height="114" rx="12" fill="#ffffff" stroke="#dbe3ee"/>
+<text x="765" y="142" text-anchor="start" fill="#586c85" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="500">Projets actifs</text>
+<text x="765" y="196" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="600">6</text>
+<rect x="1000.5" y="110" width="239.5" height="114" rx="12" fill="#ffffff" stroke="#dbe3ee"/>
+<text x="1020.5" y="142" text-anchor="start" fill="#586c85" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="500">Stocks faibles</text>
+<text x="1020.5" y="196" text-anchor="start" fill="#b84716" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="600">3</text>
+<rect x="234" y="248" width="557" height="330" rx="12" fill="#ffffff" stroke="#dbe3ee"/>
+<text x="256" y="287" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="600">Projets récents</text>
+<text x="767" y="285" text-anchor="end" fill="#295be8" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600">Tous les projets →</text>
+<text x="258" y="339" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="600">Station météo</text>
+<text x="767" y="339" text-anchor="end" fill="#586c85" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600">12 / 14</text>
+<rect x="258" y="361" width="509" height="7" rx="3" fill="#dbe3ee" stroke="#dbe3ee"/>
+<rect x="258" y="361" width="437.74" height="7" rx="3" fill="#295be8" stroke="#295be8"/>
+<text x="258" y="423" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="600">Alimentation USB-C</text>
+<text x="767" y="423" text-anchor="end" fill="#295be8" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600">8 / 8</text>
+<rect x="258" y="445" width="509" height="7" rx="3" fill="#dbe3ee" stroke="#dbe3ee"/>
+<rect x="258" y="445" width="509" height="7" rx="3" fill="#159371" stroke="#159371"/>
+<text x="258" y="507" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="600">Éclairage de bureau</text>
+<text x="767" y="507" text-anchor="end" fill="#586c85" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600">6 / 10</text>
+<rect x="258" y="529" width="509" height="7" rx="3" fill="#dbe3ee" stroke="#dbe3ee"/>
+<rect x="258" y="529" width="305.4" height="7" rx="3" fill="#295be8" stroke="#295be8"/>
+<rect x="811" y="248" width="429" height="238" rx="12" fill="#ffffff" stroke="#dbe3ee"/>
+<text x="833" y="285" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="600">À réapprovisionner</text>
+<text x="1218" y="284" text-anchor="end" fill="#295be8" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600">Achats →</text>
+<rect x="833" y="303" width="385" height="0.6" rx="0" fill="#dbe3ee" stroke="#dbe3ee"/>
+<text x="833" y="334" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="500">BME280</text>
+<text x="1218" y="334" text-anchor="end" fill="#b84716" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">2 / 5 min.</text>
+<rect x="833" y="360" width="385" height="0.6" rx="0" fill="#dbe3ee" stroke="#dbe3ee"/>
+<text x="833" y="391" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="500">LED rouge</text>
+<text x="1218" y="391" text-anchor="end" fill="#b84716" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">4 / 10 min.</text>
+<rect x="833" y="417" width="385" height="0.6" rx="0" fill="#dbe3ee" stroke="#dbe3ee"/>
+<text x="833" y="448" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="500">2N2222A</text>
+<text x="1218" y="448" text-anchor="end" fill="#b84716" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">0 / 4 min.</text>
+<rect x="811" y="506" width="429" height="208" rx="12" fill="#ffffff" stroke="#dbe3ee"/>
+<text x="833" y="543" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="600">Derniers mouvements</text>
+<text x="833" y="588" text-anchor="start" fill="#586c85" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="400">14:32</text>
+<text x="903" y="588" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="500">Résistance 10 kΩ</text>
+<text x="1218" y="588" text-anchor="end" fill="#295be8" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600">+ 100</text>
+<text x="833" y="634" text-anchor="start" fill="#586c85" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="400">11:08</text>
+<text x="903" y="634" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="500">ESP32-WROOM-32</text>
+<text x="1218" y="634" text-anchor="end" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600">− 1</text>
+<text x="833" y="680" text-anchor="start" fill="#586c85" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="400">09:45</text>
+<text x="903" y="680" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="500">LED rouge</text>
+<text x="1218" y="680" text-anchor="end" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600">− 6</text>
+<rect x="234" y="598" width="557" height="116" rx="12" fill="#ffffff" stroke="#dbe3ee"/>
+<text x="256" y="633" text-anchor="start" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="600">Accès rapide</text>
+<rect x="254" y="653" width="163" height="42" rx="8" fill="#ffffff" stroke="#dbe3ee"/>
+<text x="335.5" y="679" text-anchor="middle" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">+  Composant</text>
+<rect x="430" y="653" width="163" height="42" rx="8" fill="#ffffff" stroke="#dbe3ee"/>
+<text x="511.5" y="679" text-anchor="middle" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">Importer BOM</text>
+<rect x="606" y="653" width="163" height="42" rx="8" fill="#ffffff" stroke="#dbe3ee"/>
+<text x="687.5" y="679" text-anchor="middle" fill="#152844" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600">Loi d’Ohm</text>
+<text x="234" y="760" text-anchor="start" fill="#586c85" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="400">184 références   /   32 tiroirs</text>
+<text x="1240" y="760" text-anchor="end" fill="#295be8" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="500">Personnaliser le tableau de bord</text>
+</svg>

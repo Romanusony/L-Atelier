@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L’Atelier · Comparer les maquettes</title>
+<style>
+body{background:#20242a;color:white;font:16px 'Segoe UI',sans-serif;max-width:1280px;margin:2% auto;padding:0 2%}nav,header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between}button{border:none;background:#373e48;color:white;cursor:pointer;padding:12px 18px;font:inherit;border-radius:8px}button[aria-pressed=true]{background:white;color:#162037}p{color:#d2dae3}img{width:100%;border-radius:8px}small{display:block;color:#bbc4ce;margin-top:12px}
+</style>
+<header><nav aria-label="Direction"><button>A · L’Atelier</button><button>B · Signal</button><button>C · Casier</button></nav>
+<nav aria-label="Écran"><button>Tableau de bord</button><button>Inventaire</button></nav></header>
+<p></p><img alt="Maquette"><small>Exemples fictifs · Écrans statiques · Utiliser les flèches gauche et droite pour changer de piste, haut et bas pour changer d’écran.</small>
+<script>
+let d=0,i=0
+const buttons=[...document.querySelectorAll('button')],image=document.querySelector('img')
+function show(){
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===d||j===3+i))
+ image.src='ABC'[d]+i+'.svg'
+ image.alt=buttons[d].textContent+' — '+buttons[i+3].textContent
+ document.querySelector('p').textContent=['Comparer les quantités et les seuils dans un tableau pleine largeur.','Consulter la fiche sélectionnée tout en gardant la liste sous les yeux.','Reconnaître les pièces et retrouver leur tiroir à partir des illustrations.'][d]
+}
+buttons.forEach((b,j)=>b.onclick=()=>{if(j<3)d=j;else i=j-3;show()})
+onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();if(e.key==='ArrowRight')d=(d+1)%3;else if(e.key==='ArrowLeft')d=(d+2)%3;else i=1-i;show()}
+show()
+</script></html>
