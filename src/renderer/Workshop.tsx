@@ -1,3 +1,5 @@
+import {PartFields,partValues} from './PartFields'
+import {place as address} from '../main/components.mjs'
 import {useEffect,useState,type FormEvent} from 'react'
 import {Archive,ArrowLeft,Plus,Search,FileUp,FileDown,Trash2,Pencil,X,ExternalLink} from 'lucide-react'
 import type {Data} from './main'
@@ -10,7 +12,7 @@ export type Project={id:number,revision:number,name:string,kind:string,status:st
 const statuses=['Prévu','En cours','En pause','Terminé']
 const titles:Record<string,string>={project:'Fiche projet',line:'Composant de la BOM',archive:'Archivage et restauration',drop:'Retirer cette ligne ?',reserve:'Réserver les composants ?',release:'Libérer les réservations ?',assemble:'Confirmer la sortie de stock ?',undo:'Annuler cet assemblage ?',offer:'Nouvelle offre locale',offers:'Importer le catalogue ?',import:'Importer les lignes de BOM ?',stock:'Ajouter au stock personnel',attach:'Ajouter à une BOM'}
 const options=(list:string[])=>list.map(s=><option key={s}>{s}</option>)
-const place=(l:Line)=>[l.box,l.drawer,l.slot].filter(Boolean).join(' · ')
+const place=(l:Line)=>l.part_id?address(l):'À associer'
 const money=(n:bigint)=>String(n/1000000n)+','+String(n%1000000n).padStart(6,'0').replace(/(?<=\d\d)0+$/,'')
 function estimate(lines:Line[]){
  const totals=new Map<string,bigint>()
@@ -83,7 +85,7 @@ export function Workshop({data,catalog,refresh,navigate}:Props){
     const {photo,...rest}=f
     action={...base,...rest,image}
    }
-   if(mode==='stock')action={...o,...f,type:'add',qty:Number(f.qty),threshold:0}
+   if(mode==='stock')action={...o,...partValues(form),type:'add'}
    if(mode==='attach')action={...base,type:'line',code:o.lcsc,qty:f.qty}
    if(mode==='line'){
     const [type,id]=f.ref.split(':')
@@ -139,14 +141,14 @@ export function Workshop({data,catalog,refresh,navigate}:Props){
  <div className="tools">{editable(p)&&<>{btn('line','Ajouter une ligne',true)}{csv}</>}
  {!!p.lines.length&&<button onClick={download}><FileDown/> Exporter CSV</button>}</div>
  <div className="bom"><b>Composant · case</b><b>Besoin</b><b>Libre</b><b>Réservé ici</b><b>Manque</b><b>Prix / u.</b></div>
- {p.lines.map(l=><div key={l.id} className="bom"><span>{l.label}<small>{l.code} {place(l)||'À associer'}</small></span>
+ {p.lines.map(l=><div key={l.id} className="bom"><span>{l.label}<small>{l.code} {place(l)}</small></span>
  <span>{l.qty}</span><span>{l.free}</span><span>{l.reserved}</span><span className="alert">{p.batch?'—':Math.max(0,l.qty-l.free-l.reserved)}</span><span>{l.price==null?'—':l.price/1e6+' '+l.currency}</span>
  {editable(p)&&<div className="icons"><button aria-label="Modifier la ligne" onClick={()=>modal('line',l)}><Pencil/></button><button aria-label="Retirer la ligne" onClick={()=>modal('drop',l)}><Trash2/></button></div>}</div>)}
  {!p.lines.length&&<p>Ajoutez des composants depuis le stock ou le catalogue. Le stock reste inchangé.</p>}
  {!p.archived&&!!p.lines.length&&<div className="tools">{p.batch?btn('undo','Annuler l’assemblage'):<>{held?btn('release','Libérer les réservations'):btn('reserve','Réserver')}{btn('assemble','Assembler',true)}</>}</div>}</section>
  <section><h2>Mouvements du projet</h2>{p.movements.map(m=><div key={m.id} className="row">{m.name} · {m.reason} · {m.created_at} UTC<b>{m.delta}</b></div>)}{!p.movements.length&&<p>Aucun mouvement de stock pour ce projet.</p>}</section></>}
 
- {mode&&<dialog ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={e=>{e.preventDefault();if(!busy)modal('')}}>
+ {mode&&<dialog className={mode==='stock'?'partDialog':''} ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={e=>{e.preventDefault();if(!busy)modal('')}}>
  <form onSubmit={submit}><h2>{titles[mode]}<button type="button" aria-label="Fermer" disabled={busy} onClick={()=>modal('')}><X/></button></h2>
  {mode==='project'&&<div className="fields">
  <label>Nom *<input name="name" required maxLength={150} defaultValue={p?.name}/></label>
@@ -162,13 +164,11 @@ export function Workshop({data,catalog,refresh,navigate}:Props){
  const required=['name','lcsc','category','source','date'].includes(k)
  return <label key={k}>{fields[k]}{required?' *':''}{k==='tier'?<select name={k}><option value="">Inconnue</option>{options(['Basic','Extended'])}</select>:<input name={k} required={required} type={k==='date'?'date':'text'} placeholder={k==='prices'?'1:0,12|100:0,08':undefined} defaultValue={k==='currency'?'EUR':''}/>}</label>
  })}</div><p>Une référence LCSC déjà présente sera actualisée.</p></>}
- {mode==='stock'&&<><strong>{o.name} · {o.lcsc}</strong><p>La quantité fournisseur ne sera pas copiée.</p><div className="fields">
- <label>Boîte<input name="box" required/></label><label>Tiroir<input name="drawer" required/></label><label>Compartiment<input name="slot"/></label>
- <label>Quantité personnelle<input name="qty" type="number" defaultValue="0" min="0" required/></label></div></>}
+ {mode==='stock'&&<PartFields data={data} offer={o}/>}
  {mode==='attach'&&<label>Projet<select name="project" required>{targets.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}
  {mode==='line'&&<><label>Composant<select name="ref" required defaultValue={line?.part_id?'p:'+line.part_id:line?.code?'c:'+line.code:''}>
  <option value="">Choisir un composant</option>
- <optgroup label="Inventaire">{parts.map(r=><option key={r.id} value={'p:'+r.id}>{r.name} · {r.lcsc} · {r.box} {r.drawer}</option>)}</optgroup>
+ <optgroup label="Inventaire">{parts.map(r=><option key={r.id} value={'p:'+r.id}>{r.name} · {r.lcsc} · {address(r)}</option>)}</optgroup>
  <optgroup label="Catalogue">{offers.map(r=><option key={r.lcsc} value={'c:'+r.lcsc}>{r.lcsc} · {r.name}</option>)}</optgroup></select></label>
  <div className="fields"><label>Prix unitaire facultatif<input name="price" placeholder="Palier automatique" defaultValue={line?.manual_price&&line.price!=null?line.price/1e6:''}/></label><label>Devise<input name="currency" defaultValue={line?.currency||'EUR'}/></label></div></>}
  {['line','attach'].includes(mode)&&<label>Quantité nécessaire<input name="qty" type="number" min="1" required defaultValue={line?.qty??1}/></label>}
@@ -179,7 +179,7 @@ export function Workshop({data,catalog,refresh,navigate}:Props){
  {mode==='drop'&&<p>{line?.label} · {line?.qty} unités</p>}
  {['reserve','release','assemble','undo'].includes(mode)&&<>
  <p>{mode==='assemble'?'Les quantités suivantes seront déduites du stock.':mode==='undo'?'Les quantités seront réintégrées avec une contre-écriture.':'Le stock physique restera inchangé.'}</p>
- {p?.lines.map(l=><div key={l.id} className="row">{l.label} · {place(l)||'À associer'}<b>× {l.qty}</b></div>)}</>}
+ {p?.lines.map(l=><div key={l.id} className="row">{l.label} · {place(l)}<b>× {l.qty}</b></div>)}</>}
  {error&&<p role="alert">{error}</p>}
  <div className="actions"><button type="button" disabled={busy} onClick={()=>modal('')}>Annuler</button><button className="primary" disabled={busy}>Confirmer</button></div>
  </form></dialog>}

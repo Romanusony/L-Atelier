@@ -11,6 +11,6 @@ module.exports={
  win:{target:'nsis',icon:'public/atelier.ico',verifyUpdateCodeSignature:true,
   ...(publisherName?{signtoolOptions:{publisherName},forceCodeSigning:true}:{})},
  nsis:{oneClick:true,perMachine:false,deleteAppDataOnUninstall:false,runAfterFinish:true},
- publish:[{provider:'github',owner:'Romanusony',repo:'L-Atelier',private:true}],
+ publish:[{provider:'github',owner:'Romanusony',repo:'L-Atelier',private:false}],
  releaseInfo:{releaseNotes:readFileSync('docs/version.md','utf8')}
 }

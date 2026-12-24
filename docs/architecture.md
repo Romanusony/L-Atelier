@@ -35,3 +35,11 @@ Les images sont intégrées à la base du profil, limitées à 1 Mo dans le form
 Avant de changer de version de schéma, la base versionnée est copiée par VACUUM INTO à côté du fichier actif. Le journal conserve le nom disponible à la migration pour les mouvements antérieurs, puis celui de chaque nouvelle écriture. Les libellés historiques sont immuables. Après migration, la version 0.0.1 ne peut plus ouvrir la base 004. Pour un retour, préserver les données récentes et utiliser une copie antérieure adaptée dans un profil séparé.
 
 L’édition contrôle les informations initialement affichées sous transaction. Un changement de référence LCSC ou fabricant est bloqué si le composant figure dans une BOM. Modifier le prix de la fiche ne recalcule pas les lignes déjà enregistrées. Les quantités, réservations et emplacements restent séparés de l’édition descriptive.
+
+## Composants et migration 005
+
+La version de développement copie la base avant migration. Le lecteur 0.0.2 ne peut pas rouvrir le schéma 005. Utiliser uniquement la démo pour les essais. Les anciens noms de catégories restent en base. Les catégories libres sont reprises et leur suppression reclasse les fiches dans Autres, corbeille comprise.
+
+Une adresse entièrement vide représente « Non rangé ». Elle est exclue des suggestions et correspond à location=null dans le filtre. Pour déplacer une fiche, envoyer les trois champs box, drawer et slot dans edit, vides pour retirer la case. Les omettre ensemble pour conserver la case. Une paire de mouvements déplace le solde dans la même transaction. Une annulation d’assemblage crédite la case initiale puis transfère les pièces restituées dans la case actuelle.
+
+Les formulaires utilisent les définitions de components.mjs et partImage dans illustrations.mjs. Le champ photo accepte une image locale réencodée par importPhoto, null pour un retrait. Les actions category-add, category-edit et category-remove utilisent name, previous (nom initial) et image facultative. Les images restent dans SQLite. Le rendu React utilise la vue C par emplacement avec bascule vers la galerie B. Les [maquettes initiales](maquettes/composants.html) restent consultables hors ligne.

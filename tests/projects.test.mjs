@@ -99,7 +99,7 @@ test('Migration 002 conservatrice avec copie SQLite lisible',t=>{
  const db=openStore(path)
  assert.equal(db.snapshot().projects[0].lines[0].qty,4)
  db.close()
- const copy=new DatabaseSync(join(dir,readdirSync(dir).find(n=>n.includes('avant-v4'))),{readOnly:true})
+ const copy=new DatabaseSync(join(dir,readdirSync(dir).find(n=>n.includes('avant-v5'))),{readOnly:true})
  assert.equal(copy.prepare('PRAGMA user_version').get().user_version,2)
  assert.equal(copy.prepare('SELECT name FROM project').get().name,'Ancien')
  copy.close()
@@ -141,7 +141,7 @@ test('Édition sans mouvement, montant exact, fiche périmée et référence li�
  assert.equal(db.snapshot().parts[0].held,3)
 })
 
-test('Migration 003 vers 004 et noms historiques après changement de fiche',t=>{
+test('Migration 003 vers 005 et noms historiques après changement de fiche',t=>{
  const dir=temp(t),path=join(dir,'ancien.sqlite')
  const old=new DatabaseSync(path)
  for(const n of ['001','002','003'])old.exec(readFileSync('src/main/db/'+n+'.sql','utf8'))
@@ -155,12 +155,45 @@ test('Migration 003 vers 004 et noms historiques après changement de fiche',t=>
  const db=openStore(path)
  try{
   const previous=db.snapshot().parts[0]
-  db.change({...part,type:'edit',id:1,previous,name:'Après',value:'',specs:'',price:'',currency:'EUR'})
+  db.change({type:'edit',id:1,previous,name:'Après',value:'',specs:'',price:'',currency:'EUR'})
   db.change({type:'move',id:1,delta:1,reason:'Essai'})
   const result=db.snapshot()
   assert.deepEqual(result.history.map(m=>m.name),['Après','Avant'])
   assert.equal(result.projects[0].movements[0].name,'Avant')
   assert.equal(result.parts[0].qty,3)
-  assert(readdirSync(dir).some(f=>f.includes('avant-v4')))
+  assert(readdirSync(dir).some(f=>f.includes('avant-v5')))
  }finally{db.close()}
+})
+
+test('Réservation, transfert puis annulation dans une autre case',t=>{
+ const {db,act}=setup(t)
+ const relocate=box=>db.change({type:'edit',previous:db.snapshot().parts[0],id:1,box})
+ act('line',{part:1,qty:4})
+ act('reserve')
+ relocate('')
+ act('assemble')
+ relocate('B')
+ act('undo')
+ db.change({type:'move',id:1,delta:-5,reason:'Essai'})
+ assert.equal(db.snapshot().parts[0].qty,0)
+})
+
+test('Migration 004 vers 005 avec catégorie libre, photo et emplacement existants',t=>{
+ const dir=temp(t),path=join(dir,'ancien.sqlite')
+ const old=new DatabaseSync(path)
+ for(const n of ['001','002','003','004'])old.exec(readFileSync('src/main/db/'+n+'.sql','utf8'))
+ old.exec(`CREATE TABLE primary_bin(part_id INTEGER PRIMARY KEY,location_id INTEGER);
+ INSERT INTO part(name,category,photo,specs) VALUES('Essai','Prototype','ancienne-image','Note fictive');
+ INSERT INTO location(box,drawer,slot) VALUES('B','2','C');
+ INSERT INTO primary_bin VALUES(1,1);
+ INSERT INTO movement(part_id,location_id,delta,reason,operation_key) VALUES(1,1,7,'Départ','initial')`)
+ old.close()
+ const db=openStore(path)
+ const {parts:[p],categories,history}=db.snapshot()
+ db.close()
+ assert.deepEqual([p.qty,p.category,p.mounting,p.photo,p.specs,p.box,p.drawer,p.slot],
+  [7,'Prototype','','ancienne-image','Note fictive','B','2','C'])
+ assert.ok(categories.some(c=>c.custom&&c.name==='Prototype'))
+ assert.equal(history[0].name,'Essai')
+ assert.ok(readdirSync(dir).some(f=>f.includes('avant-v5')))
 })

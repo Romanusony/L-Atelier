@@ -1,0 +1,52 @@
+import {standard,canonical} from './components.mjs'
+
+const metal='#b7c8c9',ink='#263b41',gold='#ecb74a',green='#26876f',red='#ed634e',blue='#397ca7'
+const rect=(x,y,w,h,fill,r=2)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`
+const dot=(cx,cy,r,fill)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`
+const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('')
+const leads=n=>repeat(n,i=>rect(46-(n-1)*7+14*i,39,4,27,metal))
+const chip=(n,square=false)=>{
+ const row=repeat(n,i=>rect(25+i*46/(n-1),4,4,64,metal))
+ return row+(square?'<g transform="rotate(90 48 36)">'+row+'</g>':'')+
+  rect(23,square?11:18,50,square?50:36,ink,4)+dot(27,26,3,metal)+rect(35,34,26,4,'#60777c')
+}
+function drawing(i,smd){
+ const body=(color,w=50)=>rect(48-w/2,22,w,28,color,5)
+ const axial=rect(2,34,92,4,metal)
+ const pad=rect(13,20,70,32,metal,4)
+ const board=rect(9,8,78,56,green,5)+repeat(9,j=>dot(16+8*j,14,2,gold)+dot(16+8*j,58,2,gold))
+ const tab=rect(32,5,32,28,metal)+dot(48,13,5,ink)
+ switch(i){
+ case 0:return smd?pad+body(ink,42):
+  axial+rect(16,23,64,26,'#e6c691',11)+['#864224',ink,'#f28a2b',gold].map((c,j)=>rect(26+[0,10,20,38][j],23,6,26,c)).join('')
+ case 1:return smd?pad+body('#cf9858',42):leads(2)+rect(29,8,38,44,blue,7)+rect(55,10,7,40,metal)+rect(32,8,32,6,metal)+rect(36,26,10,3,'white')
+ case 2:return chip(8,smd)
+ case 3:return board+rect(2,26,20,20,metal)+rect(35,20,31,31,ink)+dot(41,26,2,metal)+rect(70,23,12,25,gold)
+ case 4:return board+rect(13,12,70,48,ink)+rect(17,16,62,40,'#81d6d4')+'<path d="M22 40h12l6-14 8 21 6-10h18" stroke="#226572" fill="none" stroke-width="3"/>'
+ case 5:return (smd?pad:axial)+body(ink)+rect(58,22,7,28,metal)
+ case 6:return smd?pad+body('#fff4de')+dot(48,36,11,red):leads(2)+
+  '<path fill="#eb5247" d="M30 43V25a18 18 0 0 1 36 0v18Z"/>'+rect(26,41,44,6,'#b93834')+rect(37,15,6,17,'#ffb398',3)
+ case 7:return smd?rect(45,9,7,17,metal)+rect(28,38,7,24,metal)+rect(61,38,7,24,metal)+body(ink):
+  leads(3)+rect(27,10,42,36,ink,10)+rect(27,31,42,15,'#40535a')
+ case 8:return chip(5,smd)
+ case 9:return board+dot(48,36,19,metal)+dot(48,36,14,ink)+repeat(3,j=>rect(40,29+j*6,16,2,metal))
+ case 10:return repeat(6,j=>rect(15+j*12,8,5,54,gold))+rect(10,26,76,19,ink)
+ case 11:return axial+repeat(7,j=>rect(17+9*j,19,8,34,j%2?'#b86438':'#de8943',4))
+ case 12:return leads(2)+body(ink)+rect(28,18,40,14,metal)+rect(36,7,24,16,red,5)
+ case 13:return board+rect(18,21,30,30,ink)+dot(67,36,13,gold)+dot(67,36,7,ink)
+ case 14:return leads(4)+rect(17,9,62,44,blue,5)+rect(24,18,34,5,'white')+rect(24,28,19,3,metal)
+ case 15:return (smd?rect(30,7,36,18,metal):tab)+leads(3)+body(ink)
+ case 16:return axial+body('#b6dadd')+rect(20,33,56,5,ink)+rect(14,20,16,32,metal)+rect(66,20,16,32,metal)
+ case 17:return [red,blue,gold].map((c,j)=>`<path d="M12 ${22+j*14}q16 -25 36 0t36 0" fill="none" stroke="${c}" stroke-width="7"/>`).join('')
+ case 18:return rect(5,6,86,60,'#854426',4)+repeat(6,y=>
+  rect(8,9+y*9.5,80,7,'#e49c57')+repeat(9,x=>dot(12+x*9,12.5+y*9.5,2.4,ink)))
+ default:return rect(18,22,60,37,'#bc804b')+rect(14,14,68,14,'#e2af6c')+rect(36,34,24,10,'#fff2d6')
+ }
+}
+export function illustration(category,mounting=''){
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72">'+drawing(standard.indexOf(canonical(category)),mounting==='smd')+'</svg>'
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+}
+export function partImage(part,categories=[]){
+ return part.photo||categories.find(c=>c.name===part.category)?.image||illustration(part.category,part.mounting)
+}

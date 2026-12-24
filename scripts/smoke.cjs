@@ -13,6 +13,10 @@ async function scenario(){
  }
  await pause()
  await click('Inventaire')
+ const latest=(await window.atelier.read()).parts[0]
+ const card=[...document.querySelectorAll('.partItem')].find(el=>el.querySelector('strong').innerText===latest.name)
+ card.click()
+ await pause()
  await click('Modifier la fiche')
  document.querySelector('[name=price]').value='1,03'
  document.querySelector('[name=value]').value='Essai fictif'
@@ -45,5 +49,18 @@ async function scenario(){
 import('../src/main/app.mjs').then(async()=>{
  const win=BrowserWindow.getAllWindows()[0]
  console.log(await win.webContents.executeJavaScript('('+scenario.toString()+')()'))
+ if(process.argv.includes('--captures')){
+  require('node:fs').mkdirSync('.tmp',{recursive:true})
+  const run=code=>win.webContents.executeJavaScript(code)
+  for(const [name,button] of [['groupes','Inventaire'],['galerie','Galerie'],['formulaire','Ajouter un composant']]){
+   await run(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='${button}').click()`)
+   await new Promise(resolve=>setTimeout(resolve,300))
+   require('node:fs').writeFileSync('.tmp/'+name+'.png',(await win.webContents.capturePage()).resize({width:980}).toPNG())
+  }
+  await run("document.querySelector('dialog [aria-label=Fermer]').click()")
+  await run("document.querySelector('.switch button').click()")
+ }
+ const inventory=require('./inventory-scenario.cjs')
+ console.log(await win.webContents.executeJavaScript('('+inventory.toString()+')()'))
  win.close()
 }).catch(err=>{console.error(err);app.exit(1)})

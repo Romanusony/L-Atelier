@@ -1,13 +1,12 @@
 import {adapters,official} from './catalog.mjs'
 import {importBom,exportBom} from './projects.mjs'
-import {vault,privateUpdates} from './private-access.mjs'
-import {app,BrowserWindow,ipcMain,dialog,shell,safeStorage} from 'electron'
+import {updates} from './updates.mjs'
+import {app,BrowserWindow,ipcMain,dialog,shell} from 'electron'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {openStore} from './store.mjs'
 import {seed} from './demo.mjs'
 
-const access=process.env.ATELIER_GITHUB_TOKEN
 delete process.env.ATELIER_GITHUB_TOKEN
 const demo=process.argv.includes('--demo')
 app.setName('L’Atelier')
@@ -54,18 +53,21 @@ ipcMain.handle('official',(e,url)=>{
 })
 const installed=app.isPackaged&&process.platform==='win32'&&!demo
 const updater=installed?(await import('electron-updater')).default:null
-const {command:update,configure}=await privateUpdates({
- current:app.getVersion(),external:access,
- store:installed?vault(app.getPath('userData'),safeStorage):null,
- createEngine:token=>new updater.NsisUpdater({provider:'github',owner:'Romanusony',repo:'L-Atelier',token}),
- notify:state=>{if(!win.isDestroyed())win.webContents.send('update-state',state)}
+const update=updates(updater?.autoUpdater,app.getVersion(),state=>{
+ if(!win.isDestroyed())win.webContents.send('update-state',state)
+},installed?app.getPath('userData'):undefined)
+ipcMain.handle('update',(e,action,confirmed)=>{
+ check(e)
+ if(!['state','check','download','install','automatic'].includes(action))throw Error('Action inconnue')
+ return update(action,confirmed)
 })
-ipcMain.handle('update',(e,action,confirmed)=>{check(e);return update(action,confirmed)})
-ipcMain.handle('update-access',(e,action,value)=>{check(e);return configure(action,value)})
 if(installed){
- win.webContents.once('did-finish-load',()=>update('check'))
- setInterval(()=>update('check'),12*3600_000).unref()
+ win.webContents.once('did-finish-load',()=>update('scheduled'))
+ setInterval(()=>update('scheduled'),12*3600_000).unref()
 }
-app.on('window-all-closed',()=>app.quit())
+app.on('window-all-closed',async()=>{
+ await update('closing')
+ app.quit()
+})
 app.on('will-quit',()=>db.close())
 await win.loadFile(fileURLToPath(new URL('../../dist/index.html',import.meta.url)))

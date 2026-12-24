@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Trois propositions · Inventaire de L’Atelier</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3eb;color:#233c34;font:15px "Segoe UI",sans-serif}header,nav,.top,.tools,footer,.line,.group,.choices{display:flex;align-items:center;gap:12px}
+header{background:#183f35;color:#f6f3eb;padding:19px 5%;gap:34px}strong{font-size:23px;margin-right:3%;letter-spacing:-.7px}header b{color:#ffd69a}header small{margin-left:auto;color:#c6ddd4}
+main,nav{max-width:1480px;margin:auto;padding:0 5%}nav{padding-block:14px;flex-wrap:wrap;font-size:13px}nav span{margin-left:auto}
+button,select,input{font:inherit;color:inherit;background:#fffefa;border:1px solid #dedacd;border-radius:10px;padding:10px 14px;min-width:0}button,select{cursor:pointer}button:hover,button.active{background:#e2eee5;border-color:#488364}.primary,nav .active{background:#21654e;color:white;border-color:#21654e}.primary:hover{background:#144635}
+h1{font-size:32px;letter-spacing:-1px;margin:12px 0}h2{font-size:22px;margin:8px 0}h3{margin:15px 0 8px}small,.muted,label,nav span{color:#67766f;font-size:13px}small{display:block;margin-top:3px}.top .primary,footer button:last-child{margin-left:auto}.tools{margin:6px 0 20px;flex-wrap:wrap;gap:8px}.tools>*{font-size:14px;max-width:200px}.tools input{flex:1;max-width:420px;min-width:180px}
+#view{display:grid;grid-template-columns: minmax(0,1fr) 310px;gap:20px;align-items:start}
+section,aside,.card,dialog{background:#fffefa;border:1px solid #e4dfd3;border-radius:18px;overflow:hidden}aside,dialog{padding:21px}aside{position:sticky;top:10px}.hero{background:#f4efe3;height:154px;border-radius:13px;display:grid;place-items:center;margin-bottom:18px}.hero img{height:130px}img{width:62px;height:48px;object-fit:contain;flex-shrink:0}.hero img,.card img{width:100%;filter:drop-shadow(0 5px 3px #183f351c)}
+.line{display:grid;grid-template-columns:60px minmax(140px,1fr) 16% 18% 9%;width:100%;text-align:left;border:0;border-bottom:1px solid #ebe7dc;border-radius:0;padding:13px 15px;min-height:75px}.line.active{box-shadow:inset 4px 0 #21654e}.head{font-size:12px;background:#eee9db;min-height:40px;color:#546459}.line>b:last-child{text-align:right;font-size:17px}
+em{display:inline-block;font-style:normal;font-size:13px;padding:5px 9px;border-radius:8px;background:#fbe6cc;color:#8f4a19}footer{margin-top:16px;justify-content:space-between}dl{display:grid;grid-template-columns:auto 1fr;gap:14px 6px;margin:20px 0}dt{color:#65756d}dd{margin:0;text-align:right;font-weight:600}aside button{width:100%}.grid,.choices,.form{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{padding:16px;text-align:left}.card img{height:87px;margin:0 0 10px}.group{padding:14px 16px;background:#eee9db;font-weight:600}.group span{margin-left:auto;font-size:13px}.stack{display:grid;gap:14px}.stack .line{min-height:60px;padding-block:6px}
+dialog{color:inherit;width:760px;max-height:90vh;overflow:auto}dialog::backdrop{background:#102e27a6}.choices{grid-template-columns:repeat(5,1fr);gap:6px}.choices button{padding:6px;font-size:12px}.choices img{display:block;margin:auto;height:38px}.form{grid-template-columns:1fr 1fr;margin-top:16px}label>*{display:block;width:100%;margin-top:4px}#specific{margin:10px 0}hr{border:0;border-bottom:1px solid #e4dfd3}.close{margin-left:auto}
+@media(max-width:1100px){main,nav{padding-inline:2%}.grid{grid-template-columns:repeat(2,1fr)}.line{font-size:13px;gap:5px}header{gap:15px}}
+@media(max-width:900px){#view{grid-template-columns:1fr}header span{display:none}.choices{grid-template-columns:repeat(3,1fr)}.line{grid-template-columns:40px 1fr 16% 18% 9%;overflow-wrap:anywhere}.line img{width:40px}}
+</style>
+<body><header><strong>L’Atelier</strong><span>Tableau de bord</span><b>Inventaire</b><span>Journal</span><span>Projets</span><span>Catalogue</span><small>Mode démo · Hors ligne</small></header>
+<nav><b>Maquettes</b><button>A · Liste et fiche</button><button>B · Galerie</button><button>C · Par rangement</button><span>Données fictives · Aucun enregistrement</span></nav>
+<main><div class="top"><h1>Inventaire</h1><span id="count" class="muted"></span><button class="primary" onclick="openForm()">＋ Ajouter un composant</button></div>
+<div class="tools"><input type="search" placeholder="Nom ou référence…" id="query"><select id="category" aria-label="Catégorie"></select><select id="mount" aria-label="Montage"></select><select id="loc" aria-label="Rangement"></select><select id="sort" aria-label="Tri"><option value="alpha">Nom A → Z</option><option value="-qty">Quantité ↓</option><option value="qty">Quantité ↑</option></select></div>
+<div id="view"></div></main>
+<dialog id="modal"><div class="top"><h2 id="title"></h2><button class="close" onclick="modal.close()">Fermer</button></div>
+<h3>Catégorie</h3><div class="choices" id="choices"></div>
+<div id="common" class="form"></div><details open><summary style="margin-top:15px">Caractéristiques facultatives</summary><div class="form" id="specific"></div></details>
+<small>Simulation uniquement · Les modifications ne sont pas enregistrées.</small></dialog>
+<script>
+const mountings={'':'Non renseigné',tht:'Traversant (THT)',smd:'CMS (SMD)',both:'Les deux',na:'Sans objet'}
+const fields={
+ 'Résistances':['Valeur (Ω)','Tolérance','Puissance'],
+ 'Condensateurs':['Capacité','Tension maximale','Tolérance','Technologie','Polarité'],
+ 'Microcontrôleurs':['Mémoire','Fréquence'],
+ 'Devkits / cartes de développement':['Microcontrôleur utilisé','Connexion USB','Tension d’alimentation','Interfaces disponibles'],
+ 'Écrans':['Technologie','Résolution','Diagonale','Interface','Couleur'],
+ 'Diodes':['Tension inverse','Courant direct','Type'],
+ LED:['Couleur','Tension directe','Courant direct'],
+ 'Transistors':['Type','Polarité','Tension maximale','Courant maximal'],
+ 'Circuits intégrés':['Fonction','Tension d’alimentation','Nombre de broches'],
+ 'Capteurs':['Grandeur mesurée','Plage de mesure','Interface'],
+ 'Connecteurs':['Pas','Nombre de contacts','Genre'],
+ 'Inductances':['Inductance','Courant maximal','Tolérance'],
+ 'Boutons et interrupteurs':['Type de contact','Courant maximal','Positions'],
+ 'Modules électroniques':['Fonction','Alimentation','Interface'],
+ 'Relais':['Tension de bobine','Contacts','Courant maximal'],
+ 'Régulateurs de tension':['Tension d’entrée','Tension de sortie','Courant maximal'],
+ 'Fusibles':['Calibre','Tension maximale','Temporisation'],
+ 'Câbles et fils':['Section','Longueur','Couleur'],
+ 'Autres':[]
+}
+const standard=Object.keys(fields)
+const normalize=s=>s.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu,'')
+const canonical=name=>standard.find(c=>normalize(c)===normalize(name))??
+ (standard.find(c=>normalize(c)===normalize(name)+'s')??(name==='Module'?'Modules électroniques':name==='Régulateur'?'Régulateurs de tension':name))
+function formFields(category){
+ const c=canonical(category)
+ return {name:c===standard[3]?'Nom de la carte':'Nom du composant',mpn:c===standard[2]?'Référence de la puce':'Référence fabricant',
+  footprint:'Boîtier',extra:Object.hasOwn(fields,c)?fields[c]:[]}
+}
+const place=p=>[p.box,p.drawer,p.slot].filter(Boolean).join(' · ')||'Non rangé'
+const matches=(text,q)=>normalize(q.trim()).split(/\s+/).every(w=>normalize(text).includes(w))
+const locationsFor=(rows,q='')=>rows.filter(l=>(l.box||l.drawer||l.slot)&&matches(place(l),q)).sort((a,b)=>place(a).localeCompare(place(b),'fr',{numeric:true}))
+function inventory(parts,{query='',category,mounting,location,sort}={}){
+ const rows=parts.filter(p=>(!category||canonical(p.category)===canonical(category))&&
+  (mounting===undefined||mounting===p.mounting)&&
+  (location===undefined||location===p.location)&&
+  matches([p.name,p.mpn,p.lcsc,p.category,p.maker,p.value,p.specs,p.footprint,place(p)].join(' '),query))
+ const alpha=(a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true})
+ return sort?rows.sort((a,b)=>(sort==='qty'?a.qty-b.qty:sort==='-qty'?b.qty-a.qty:0)||alpha(a,b)):rows
+}
+
+
+
+const metal='#b7c8c9',ink='#263b41',gold='#ecb74a',green='#26876f',red='#ed634e',blue='#397ca7'
+const rect=(x,y,w,h,fill,r=2)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`
+const dot=(cx,cy,r,fill)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`
+const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('')
+const leads=n=>repeat(n,i=>rect(46-(n-1)*7+14*i,39,4,27,metal))
+const chip=(n,square=false)=>{
+ const row=repeat(n,i=>rect(25+i*46/(n-1),4,4,64,metal))
+ return row+(square?'<g transform="rotate(90 48 36)">'+row+'</g>':'')+
+  rect(23,square?11:18,50,square?50:36,ink,4)+dot(27,26,3,metal)+rect(35,34,26,4,'#60777c')
+}
+function drawing(i,smd){
+ const body=(color,w=50)=>rect(48-w/2,22,w,28,color,5)
+ const axial=rect(2,34,92,4,metal)
+ const pad=rect(13,20,70,32,metal,4)
+ const board=rect(9,8,78,56,green,5)+repeat(9,j=>dot(16+8*j,14,2,gold)+dot(16+8*j,58,2,gold))
+ const tab=rect(32,5,32,28,metal)+dot(48,13,5,ink)
+ switch(i){
+ case 0:return smd?pad+body(ink,42):
+  axial+rect(16,23,64,26,'#e6c691',11)+['#864224',ink,'#f28a2b',gold].map((c,j)=>rect(26+[0,10,20,38][j],23,6,26,c)).join('')
+ case 1:return smd?pad+body('#cf9858',42):leads(2)+rect(29,8,38,44,blue,7)+rect(55,10,7,40,metal)+rect(32,8,32,6,metal)+rect(36,26,10,3,'white')
+ case 2:return chip(8,smd)
+ case 3:return board+rect(2,26,20,20,metal)+rect(35,20,31,31,ink)+dot(41,26,2,metal)+rect(70,23,12,25,gold)
+ case 4:return board+rect(13,12,70,48,ink)+rect(17,16,62,40,'#81d6d4')+'<path d="M22 40h12l6-14 8 21 6-10h18" stroke="#226572" fill="none" stroke-width="3"/>'
+ case 5:return (smd?pad:axial)+body(ink)+rect(58,22,7,28,metal)
+ case 6:return smd?pad+body('#fff4de')+dot(48,36,11,red):leads(2)+
+  '<path fill="#eb5247" d="M30 43V25a18 18 0 0 1 36 0v18Z"/>'+rect(26,41,44,6,'#b93834')+rect(37,15,6,17,'#ffb398',3)
+ case 7:return smd?rect(45,9,7,17,metal)+rect(28,38,7,24,metal)+rect(61,38,7,24,metal)+body(ink):
+  leads(3)+rect(27,10,42,36,ink,10)+rect(27,31,42,15,'#40535a')
+ case 8:return chip(5,smd)
+ case 9:return board+dot(48,36,19,metal)+dot(48,36,14,ink)+repeat(3,j=>rect(40,29+j*6,16,2,metal))
+ case 10:return repeat(6,j=>rect(15+j*12,8,5,54,gold))+rect(10,26,76,19,ink)
+ case 11:return axial+repeat(7,j=>rect(17+9*j,19,8,34,j%2?'#b86438':'#de8943',4))
+ case 12:return leads(2)+body(ink)+rect(28,18,40,14,metal)+rect(36,7,24,16,red,5)
+ case 13:return board+rect(18,21,30,30,ink)+dot(67,36,13,gold)+dot(67,36,7,ink)
+ case 14:return leads(4)+rect(17,9,62,44,blue,5)+rect(24,18,34,5,'white')+rect(24,28,19,3,metal)
+ case 15:return (smd?rect(30,7,36,18,metal):tab)+leads(3)+body(ink)
+ case 16:return axial+body('#b6dadd')+rect(20,33,56,5,ink)+rect(14,20,16,32,metal)+rect(66,20,16,32,metal)
+ case 17:return [red,blue,gold].map((c,j)=>`<path d="M12 ${22+j*14}q16 -25 36 0t36 0" fill="none" stroke="${c}" stroke-width="7"/>`).join('')
+ default:return rect(18,22,60,37,'#bc804b')+rect(14,14,68,14,'#e2af6c')+rect(36,34,24,10,'#fff2d6')
+ }
+}
+function illustration(category,mounting=''){
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72">'+drawing(standard.indexOf(canonical(category)),mounting==='smd')+'</svg>'
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+}
+function partImage(part,categories=[]){
+ return part.photo||categories.find(c=>c.name===part.category)?.image||illustration(part.category,part.mounting)
+}
+
+const $=id=>document.getElementById(id)
+const rows=[
+ [1,'Condensateur 100 nF','CX-10','smd',82,1],[3,'Carte de développement','DX-02','',3,0],
+ [4,'Écran OLED','EX-12','na',8,2],[6,'LED ambre','LX-05','tht',35,1],
+ [2,'Microcontrôleur','MX-08','tht',6,2],[0,'Résistance 10 kΩ','RX-10','tht',124,0],
+ [0,'Résistance 220 Ω','RX-22','smd',48,1],[7,'Transistor NPN','TX-01','tht',15,2]
+].map(([i,name,mpn,mounting,qty,l],id)=>({id,name,mpn,mounting,category:standard[i],qty,location:l||null,box:['','Casier A','Casier B'][l],drawer:['','02','05'][l]}))
+const option=(v,t)=>'<option value="'+v+'">'+t+'</option>'
+$('category').innerHTML=option('','Catégories')+standard.map(c=>option(c,c)).join('')
+const types=Object.entries(mountings).map(([v,t])=>option(v,t)).join('')
+$('mount').innerHTML=option('*','Montages')+types
+$('loc').innerHTML=option('','Emplacements')+option('0','Non rangés')+option(1,place(rows[0]))+option(2,place(rows[2]))
+let mode=0,selected=5
+const pic=p=>'<img alt="" src="'+partImage(p)+'">'
+const bin=p=>p.location?place(p):'<em>Non rangé</em>'
+const short=p=>({tht:'THT',smd:'CMS',na:'Sans objet'}[p.mounting]||'Non renseigné')
+const label=p=>'<span><b>'+p.name+'</b><small>'+p.mpn+' · '+p.category+'</small></span>'
+function render(){
+ const l=$('loc').value,m=$('mount').value
+ const list=inventory(rows,{query:$('query').value,category:$('category').value,mounting:m==='*'?undefined:m,location:l===''?undefined:Number(l)||null,sort:$('sort').value})
+ $('count').textContent=list.length+' / 8 références'
+ const p=list.find(r=>r.id===selected)||list[0]
+ if(!p){$('view').innerHTML='<p>Aucun résultat pour ces filtres.</p>';return}
+ selected=p.id
+ const item=r=>'<button onclick="selected='+r.id+';render()" class="'+(mode===1?'card':'line')+(p===r?' active':'')+'">'+pic(r)+label(r)+(mode===1?'<footer>'+bin(r)+'<b>× '+r.qty+'</b></footer><small>'+short(r)+'</small>':'<span>'+short(r)+'</span><span>'+bin(r)+'</span><b>'+r.qty+'</b>')+'</button>'
+ const groups=[null,1,2].map(n=>list.filter(r=>r.location===n)).filter(g=>g.length)
+ $('view').innerHTML=(mode===0?'<section><div class="line head"><span></span>Composant<span>Montage</span><span>Rangement</span><span>Stock</span></div>'+list.map(item).join('')+'</section>':
+ mode===1?'<div class="grid">'+list.map(item).join('')+'</div>':'<div class="stack">'+groups.map(g=>'<section><div class="group">'+(g[0].location?place(g[0]):'Non rangés')+'<span>'+g.length+' références</span></div>'+g.map(item).join('')+'</section>').join('')+'</div>')+
+ '<aside><div class="hero">'+pic(p)+'</div><small>'+p.category+'</small><h2>'+p.name+'</h2>'+p.mpn+'<dl><dt>Stock</dt><dd>'+p.qty+'</dd><dt>Montage</dt><dd>'+mountings[p.mounting]+'</dd><dt>Rangement</dt><dd>'+bin(p)+'</dd></dl><button class="primary" onclick="openForm(rows[selected])">'+(p.location?'Modifier la fiche':'Attribuer un emplacement')+'</button></aside>'
+}
+const tabs=document.querySelectorAll('nav button')
+tabs.forEach((b,i)=>b.onclick=()=>{mode=i;tabs.forEach(t=>t.classList.toggle('active',t===b));render()})
+document.querySelector('.tools').oninput=render
+;(tabs[Number(location.hash.slice(1))]||tabs[0]).click()
+function openForm(p={}){
+ $('title').textContent=p.name||'Nouveau composant'
+ $('choices').innerHTML=standard.map(category=>'<button>'+pic({category})+category+'</button>').join('')
+ const buttons=[...$('choices').children]
+ const input=(key,v='')=>'<label>'+key+'<input value="'+v+'"></label>'
+ $('common').innerHTML=input('Nom',p.name)+input('Référence',p.mpn)+'<label>Type de montage<select>'+types+'</select></label>'+input('Quantité',p.qty??1)+
+ '<label>Emplacement facultatif<input placeholder="Non rangé" list="bins" value="'+(p.location?place(p):'')+'"><datalist id="bins">'+[0,2].map(i=>option(place(rows[i]),'')).join('')+'</datalist></label>'+input('Fabricant')
+ $('common').querySelector('select').value=p.mounting||''
+ buttons.forEach((b,i)=>b.onclick=()=>{
+  buttons.forEach(t=>t.classList.toggle('active',t===b))
+  const f=formFields(standard[i])
+  $('common').children[0].firstChild.nodeValue=f.name
+  $('common').children[1].firstChild.nodeValue=f.mpn
+  $('specific').innerHTML=[...f.extra,f.footprint,'Notes'].map(k=>input(k)).join('')
+ })
+ buttons[Math.max(0,standard.indexOf(p.category))].click()
+ $('modal').showModal()
+}
+</script></body></html>

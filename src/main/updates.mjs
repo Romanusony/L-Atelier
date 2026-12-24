@@ -1,6 +1,7 @@
 import semver from 'semver'
 import {createHash} from 'node:crypto'
-import {createReadStream} from 'node:fs'
+import {createReadStream,existsSync,writeFileSync,rmSync} from 'node:fs'
+import {join} from 'node:path'
 
 export function newer(next,current){
  if(!semver.valid(next)||!semver.valid(current))throw Error('Version invalide')
@@ -11,8 +12,10 @@ async function verify(file,expected){
  for await(const chunk of createReadStream(file))hash.update(chunk)
  if(hash.digest('base64')!==expected)throw Error('Intégrité incorrecte')
 }
-export function updates(engine,current,notify,disabled=''){
- let state={current,phase:'idle',message:disabled||'Prêt à vérifier les mises à jour.'}
+export function updates(engine,current,notify,profile){
+ const manual=profile&&join(profile,'mises-a-jour-manuelles')
+ let state={current,enabled:!!engine,automatic:!!(engine&&manual&&!existsSync(manual)),phase:'idle',
+  message:engine?'Prêt à vérifier les mises à jour.':'Disponible dans la version Windows installée.'}
  let busy=false,file,sha
  function send(changes){
   state={...state,...changes}
@@ -21,7 +24,7 @@ export function updates(engine,current,notify,disabled=''){
  function error(err){
   const msg=String(err?.code)+' '+String(err?.message)
   const message=/sha|checksum|signature|intégrité/i.test(msg)?'Intégrité ou signature incorrecte. Installation bloquée.':
-   /401|403|404|LATEST_VERSION|CHANNEL_FILE/.test(msg)?'Accès à la Release privée refusé ou fichiers absents.':
+   /401|403|404|LATEST_VERSION|CHANNEL_FILE/.test(msg)?'Version GitHub inaccessible ou fichiers absents.':
    'Mise à jour impossible. Vérifiez la connexion et réessayez.'
   send({phase:'error',message})
  }
@@ -40,7 +43,15 @@ export function updates(engine,current,notify,disabled=''){
   if(!engine||busy||action==='state')return state
   busy=true
   try{
-   if(action==='check'&&state.phase!=='ready'){
+   if(action==='automatic'&&manual&&typeof confirmed==='boolean'){
+    if(confirmed)rmSync(manual,{force:true})
+    else writeFileSync(manual,'manuel')
+    send({automatic:confirmed})
+    if(!confirmed)return state
+    action='scheduled'
+   }
+   if(action==='scheduled'&&!state.automatic)return state
+   if((action==='check'||action==='scheduled')&&!['ready','installing'].includes(state.phase)){
     send({phase:'checking',message:'Vérification en cours…',version:'',notes:'',progress:0})
     const result=await engine.checkForUpdates()
     const info=result.updateInfo
@@ -51,15 +62,17 @@ export function updates(engine,current,notify,disabled=''){
      if(!sha||!/^([A-Za-z0-9+/]{86}==)$/.test(sha))throw Error('SHA-512 absent')
      send({phase:'available',message:'Nouvelle version disponible',version:info.version,notes:typeof info.releaseNotes==='string'?info.releaseNotes:'Aucune note fournie.'})
     }
-   }else if(action==='download'&&state.phase==='available'){
+   }
+   if((action==='download'||(state.automatic&&['scheduled','check'].includes(action)))&&state.phase==='available'){
     send({phase:'downloading',message:'Téléchargement en cours…'})
     ;[file]=await engine.downloadUpdate()
     await verify(file,sha)
     send({phase:'ready',message:'Mise à jour prête à installer.'})
-   }else if(action==='install'&&state.phase==='ready'&&confirmed===true){
+   }else if(state.phase==='ready'&&((action==='install'&&confirmed===true)||(action==='closing'&&state.automatic))){
+    const silent=action==='closing'
     send({phase:'installing',message:'Installation et redémarrage…'})
     await verify(file,sha)
-    engine.quitAndInstall(false,true)
+    engine.quitAndInstall(silent,!silent)
    }
   }catch(err){error(err)}
   finally{busy=false}

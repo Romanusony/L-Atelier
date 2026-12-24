@@ -1,6 +1,6 @@
 {
   "name": "atelier-electronique",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "private": true,
   "main": "src/main/launcher.cjs",
   "scripts": {
@@ -8,6 +8,7 @@
     "start": "npm run build && electron .",
     "demo": "npm run build && electron . --demo",
     "test": "node --test",
+    "test:upgrade": "node scripts/verify-upgrade.cjs",
     "test:update": "electron scripts/update-local.cjs",
     "test:electron": "npm run build && electron scripts/smoke.cjs",
     "release:local": "node scripts/check-release.mjs --before && npm run build && electron-builder --config electron-builder.cjs --win nsis --x64 --publish never && node scripts/check-release.mjs --archive-only",

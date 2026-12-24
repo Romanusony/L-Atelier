@@ -14,7 +14,7 @@ test('SemVer stable, préversions et métadonnées',()=>{
  assert(!newer('0.1.0','0.2.0'))
  assert.throws(()=>newer('1.x','0.1.0'))
 })
-function fixture(t){
+function fixture(t,automatic=false){
  const dir=mkdtempSync(join(tmpdir(),'atelier-update-'))
  t.after(()=>rmSync(dir,{recursive:true}))
  const file=join(dir,'fictif.bin')
@@ -26,10 +26,10 @@ function fixture(t){
   writeFileSync(file,'essai')
   return [file]
  }
- engine.quitAndInstall=()=>{engine.installed=true}
+ engine.quitAndInstall=(...args)=>{engine.installed=args}
  const states=[]
- const run=updates(engine,'0.1.0',s=>states.push(s))
- return {file,run,engine,states}
+ const run=updates(engine,'0.1.0',s=>states.push(s),automatic?dir:undefined)
+ return {file,run,engine,states,dir}
 }
 test('Erreur réseau sans fuite, nouvelle tentative, progression et installation confirmée',async t=>{
  const {run,engine,states}=fixture(t)
@@ -58,37 +58,34 @@ test('Fichier modifié après téléchargement, installation bloquée',async t=>
  assert(!engine.installed)
 })
 
-import {privateUpdates,vault} from '../src/main/private-access.mjs'
 
-test('Accès privé facultatif, oubli et absence de secret dans les notifications',async()=>{
- const events=[]
- let saved=null
- const store={read:async()=>saved,save:async v=>{saved=v},forget:async()=>{saved=null}}
- const createEngine=token=>{
-  const e=new EventEmitter()
-  e.checkForUpdates=async()=>{throw Error(token)}
-  return e
- }
- const opts={store,createEngine,current:'0.0.1',notify:s=>events.push(s)}
- const {command,configure}=await privateUpdates(opts)
- assert.equal((await command('state')).access,'empty')
- assert.equal(await configure('save','exemple-inexistant'),'')
- await new Promise(resolve=>setImmediate(resolve))
- assert.equal((await command('state')).phase,'error')
- assert(!JSON.stringify(events).includes('exemple-inexistant'))
- assert(await configure('forget',false))
- assert.equal(await configure('forget',true),'')
- assert.equal(saved,null)
- assert.equal((await command('check')).access,'empty')
- const demo=await privateUpdates({...opts,store:null})
- assert(await demo.configure('save','essai'))
- assert.equal(saved,null)
+test('Canal automatique, contrôle puis installation silencieuse à la fermeture',async t=>{
+ const {run,engine}=fixture(t,true)
+ assert.equal((await run('scheduled')).phase,'ready')
+ assert(!engine.installed)
+ await run('closing')
+ assert.deepEqual(engine.installed,[true,false])
 })
-test('Coffre indisponible ou format incorrect, aucun repli en clair',async t=>{
- const dir=mkdtempSync(join(tmpdir(),'atelier-coffre-'))
- t.after(()=>rmSync(dir,{recursive:true}))
- const store=vault(dir,{isAsyncEncryptionAvailable:async()=>false})
- await assert.rejects(store.save('fictif'),/Format/)
- await assert.rejects(store.save('github_'+'pat_'+'test'.repeat(6)),/Protection/)
- assert.equal(await store.read(),null)
+test('Le choix manuel persiste et interdit les téléchargements planifiés',async t=>{
+ const {run,engine,dir}=fixture(t,true)
+ await run('automatic',false)
+ const restart=updates(engine,'0.1.0',()=>{},dir)
+ assert.equal((await restart('scheduled')).phase,'idle')
+ assert.equal((await restart('check')).phase,'available')
+ await restart('download')
+ await restart('closing')
+ assert(!engine.installed)
+ await restart('automatic',true)
+ assert.equal((await updates(engine,'0.1.0',()=>{},dir)('state')).automatic,true)
+})
+test('Aucune installation automatique en cas d’altération, de préversion ou de retour arrière',async t=>{
+ const {run,engine,file}=fixture(t,true)
+ await run('scheduled')
+ writeFileSync(file,'altéré')
+ assert.equal((await run('closing')).phase,'error')
+ for(const version of ['0.0.1','0.1.0','0.2.0-beta.1']){
+  engine.checkForUpdates=async()=>({updateInfo:{version}})
+  assert.equal((await run('scheduled')).phase,'current')
+ }
+ assert(!engine.installed)
 })

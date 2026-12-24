@@ -1,3 +1,4 @@
+import {transfer} from './parts.mjs'
 import {randomUUID} from 'node:crypto'
 import {amount,clean,csv,currency,date,micros,quote,requireValid as check,validateOffers} from './catalog.mjs'
 
@@ -69,7 +70,11 @@ export function projectAction(db,a){
   check(a.confirmed===true&&p.batch,'Aucun assemblage à annuler')
   const moves=db.prepare("SELECT * FROM movement WHERE project_id=? AND operation_key LIKE ?").all(id,p.batch+':%')
   check(moves.length>0)
-  for(const m of moves)journal(m.part_id,m.location_id,-m.delta,'Annulation assemblage',randomUUID(),m.id)
+  for(const m of moves){
+   journal(m.part_id,m.location_id,-m.delta,'Annulation assemblage',randomUUID(),m.id)
+   const current=one('SELECT location_id FROM primary_bin WHERE part_id=?',m.part_id)
+   transfer(db,m.part_id,m.location_id,current.location_id,-m.delta)
+  }
   run('UPDATE project SET batch=NULL WHERE id=?',id)
   return id
  }
