@@ -88,7 +88,7 @@ async function test(){
  console.log('Téléchargement GitHub et SHA-256 de la 0.0.1 validés')
  execFileSync(old,['/S'],{timeout:90000,stdio:'ignore',windowsHide:true})
  const programs=join(env.LOCALAPPDATA,'Programs')
- const candidates=fs.readdirSync(programs,{recursive:true}).filter(s=>/L.Atelier\.exe$/i.test(s))
+ const candidates=fs.readdirSync(programs,{recursive:true}).filter(s=>/^L.Atelier\.exe$/i.test(require('node:path').basename(s)))
  assert.equal(candidates.length,1,'Nombre de binaires de test : '+candidates.length)
  const exe=join(programs,candidates[0])
  assert(fs.existsSync(exe))
@@ -142,8 +142,10 @@ async function test(){
  await wait('arrêt du premier processus',()=>child.exitCode!==null,30000)
  console.log('Fermeture de la 0.0.1 après confirmation, attente du redémarrage par NSIS')
  const info=()=>ps('Get-Process | Where-Object {$_.Path -eq $env:ATELIER_TEST_EXE -and $_.MainWindowHandle -ne 0} | ForEach-Object {"$($_.Id)|$($_.MainWindowTitle)|$($_.FileVersionInfo.ProductVersion)|$($_.Responding)"}')
+ let polls=0
  const next=await wait('fenêtre 0.0.2 après redémarrage automatique',async()=>{
   const window=info()
+  if(polls++%10===0) console.log('État après installation',window||'Pas de fenêtre',ps('if(Test-Path -LiteralPath $env:ATELIER_TEST_EXE){(Get-Item -LiteralPath $env:ATELIER_TEST_EXE).VersionInfo.ProductVersion}'))
   if(window && window.includes('|0.0.2') && window.endsWith('True') && !window.startsWith(child.pid+'|'))return window
  },90000)
  console.log('Nouvelle fenêtre détectée : '+next)
