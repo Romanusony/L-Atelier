@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useRef,useState} from 'react'
 import {budget,money,headings,coverage} from '../main/budget.mjs'
 import type {Project} from './Workshop'
 
@@ -7,13 +7,23 @@ type Invoice={id:number,issued:string,number:string,amount:number,currency:strin
 export type Finance={costs:{boards:number,currency:string}&Record<string,number|string>,invoices:Invoice[]}
 type Props={p:Project,save:(a:object)=>Promise<boolean>}
 export function Actions({p,save}:Props){
+ const [editing,edit]=useState<number[]>([])
+ const toggle=(id:number)=>edit(prev=>prev.includes(id)?prev.filter(n=>n!==id):[...prev,id])
  const roots=p.tasks.filter(t=>!t.parent)
+ const forms=useRef(new Map<number,HTMLFormElement>())
+ async function finish(id:number){
+  const form=forms.current.get(id)
+  const title=form?String(new FormData(form).get('title')).trim():''
+  if(title&&!(await task({title,parent:id})))return
+  toggle(id)
+ }
  const task=(a:object)=>save({type:'task',...a})
  function add(parent:number|null){
-  return !p.archived&&<form className="tools" onSubmit={async e=>{
+  return !p.archived&&<form ref={el=>{if(parent){if(el)forms.current.set(parent,el);else forms.current.delete(parent)}}} className="tools" onSubmit={async e=>{
    e.preventDefault()
    const form=e.currentTarget
-   if(await task({title:new FormData(form).get('title'),parent}))form.reset()
+   const title=String(new FormData(form).get('title')).trim()
+   if(title&&await task({title,parent}))form.reset()
   }}><input name="title" placeholder={parent?'Nouvelle sous-action':'Nouvelle action'} maxLength={250} required/>
   <button>{parent?'Ajouter une sous-action':'Ajouter une action'}</button></form>
  }
@@ -21,6 +31,8 @@ export function Actions({p,save}:Props){
   const rows=p.tasks.filter(t=>t.parent===parent)
   return rows.map((t,index)=>{
    const change=(a:object)=>task({task:t.id,...a})
+   const open=editing.includes(t.id)
+   const details=open?'Terminer la saisie':parent?'Modifier la sous-action':'Description et sous-actions'
    return <div key={t.id} className={parent?'subtask':'task'}>
     <div className="tools" draggable={!p.archived} onDragStart={e=>e.dataTransfer.setData('text/plain',String(t.id))}
      onDragOver={e=>e.preventDefault()} onDrop={e=>{
@@ -32,20 +44,39 @@ export function Actions({p,save}:Props){
      <input className="taskTitle" aria-label="Intitulé" key={t.title} defaultValue={t.title} maxLength={250} readOnly={!!p.archived}
       onBlur={e=>{const el=e.currentTarget;if(!el.value.trim())el.value=t.title;else if(el.value!==t.title)change({title:el.value})}}/>
      {!p.archived&&<>
-      {parent&&<select aria-label="Action parente" value={parent} onChange={e=>change({parent:Number(e.target.value)})}>{roots.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select>}
-      <button disabled={!index} aria-label="Monter" onClick={()=>change({position:index-1})}>↑</button>
+      <button className="taskToggle" aria-expanded={open} aria-label={details} title={details} onClick={()=>open?finish(t.id):toggle(t.id)}>{open?'Terminer la saisie':parent?'Modifier':'+ Détails'}</button>
+      {parent&&open&&<select aria-label="Action parente" value={parent} onChange={e=>change({parent:Number(e.target.value)})}>{roots.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select>}
+      {open&&<><button disabled={!index} aria-label="Monter" onClick={()=>change({position:index-1})}>↑</button>
       <button disabled={index===rows.length-1} aria-label="Descendre" onClick={()=>change({position:index+1})}>↓</button>
-      <button onClick={()=>{if(confirm('Supprimer « '+t.title+' » et ses sous-actions ?'))change({remove:true,confirmed:true})}}>Supprimer</button></>}
+      <button onClick={()=>{if(confirm('Supprimer « '+t.title+' » et ses sous-actions ?'))change({remove:true,confirmed:true}).then(ok=>{if(ok)edit(prev=>prev.filter(id=>id!==t.id&&!p.tasks.some(r=>r.id===id&&r.parent===t.id)))})}}>Supprimer</button></>}</>}
     </div>
-    <textarea key={t.description} aria-label="Description" placeholder="Description" rows={1} maxLength={4000} defaultValue={t.description} readOnly={!!p.archived}
-     onBlur={e=>{if(e.target.value!==t.description)change({description:e.target.value})}}/>
-    {!parent&&<>{group(t.id)}{add(t.id)}</>}
+    {open?<textarea key={t.description} aria-label="Description" placeholder="Description facultative" rows={2} maxLength={4000} defaultValue={t.description}
+     onBlur={e=>{if(e.target.value.trim()!==t.description)change({description:e.target.value})}}/>:
+     t.description&&<p className="notes">{t.description}</p>}
+    {!parent&&<>{group(t.id)}{open&&add(t.id)}</>}
    </div>
   })
  }
  return <>{group(null)}{add(null)}</>
 }
 
+export function BoardCount({p,save}:Props){
+ const legacy=p.lines.some(l=>l.per_card==null)
+ const locked=!!(p.batch||p.archived)
+ return <div className="boardCount">
+ <label>Nombre de cartes<input name="boards" type="number" min="1" max="999999999" step="1" disabled={locked||legacy} defaultValue={p.costs.boards}
+ onChange={async e=>{
+  const input=e.currentTarget
+  const boards=input.valueAsNumber
+  if(input.validity.valid&&boards>0){
+   if(!await save({type:'boards',boards})&&input.valueAsNumber===boards)input.value=String(p.costs.boards)
+  }
+ }}
+ onBlur={e=>{if(!e.target.value||!e.target.validity.valid)e.target.value=String(p.costs.boards)}}/></label>
+ {legacy&&!locked&&<div><p>Ancienne nomenclature. Les quantités du lot sont conservées. Corrigez chaque ligne par carte ou confirmez que les anciennes quantités correspondent à une seule carte.</p>
+ <button onClick={()=>{if(confirm('Multiplier les anciennes quantités par '+p.costs.boards+' cartes et ajuster les réservations ?'))save({type:'boards',boards:p.costs.boards,convert:true})}}>Utiliser les anciennes quantités par carte</button></div>}
+ </div>
+}
 export function ProjectTotal({report}:{report:ReturnType<typeof budget>}){
  return <div className="projectTotal" aria-live="polite">
  {report.totals.map(r=><div key={r.currency}>
@@ -102,12 +133,12 @@ export function Expenses({p,save,report}:Props&{report:ReturnType<typeof budget>
  <h3>Frais estimés</h3>
  <form onSubmit={e=>{e.preventDefault();save({type:'costs',...Object.fromEntries(new FormData(e.currentTarget))})}}>
  <fieldset disabled={!!p.archived} className="fields">
- <label>Nombre de cartes<input type="number" required min="1" name="boards" defaultValue={costs.boards}/></label>
+ <small>Frais du lot de {costs.boards} carte(s), à saisir une seule fois.</small>
  <label>Devise<input required pattern="[A-Z]{3}" name="currency" defaultValue={costs.currency}/></label>
  {Object.entries(headings).slice(1).map(([k,v])=><label key={k}>{v}<input inputMode="decimal" name={k} defaultValue={money(BigInt(costs[k]||0))}/></label>)}
  <button>Enregistrer les frais</button></fieldset></form>
  <h3>Récapitulatif financier</h3>
- <p>Les quantités de la nomenclature couvrent tout le projet. Les pièces non montées ou déjà facturées ne sont pas ajoutées.</p>
+ <p>Les quantités par carte sont multipliées par le nombre de cartes dès la préparation du projet. Les pièces non montées ou déjà facturées ne sont pas ajoutées.</p>
  {report.items.map((r,j)=><div className="row" key={j}>{r.number?'Facture '+r.number:r.key==='jlcParts'?'Composants JLCPCB':headings[r.key]}
  {r.covers.length?<span>Inclus dans {r.covers.join(', ')} · <s>{money(r.value)} {r.currency}</s></span>:<b>{money(r.value)} {r.currency}</b>}</div>)}
  <ProjectTotal report={report}/>

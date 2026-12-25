@@ -106,7 +106,7 @@ test('Migration 002 conservatrice avec copie SQLite lisible',t=>{
  const db=openStore(path)
  assert.equal(db.snapshot().projects[0].lines[0].qty,4)
  db.close()
- const copy=new DatabaseSync(join(dir,readdirSync(dir).find(n=>n.includes('avant-v8'))),{readOnly:true})
+ const copy=new DatabaseSync(join(dir,readdirSync(dir).find(n=>n.includes('avant-v9'))),{readOnly:true})
  assert.equal(copy.prepare('PRAGMA user_version').get().user_version,2)
  assert.equal(copy.prepare('SELECT name FROM project').get().name,'Ancien')
  copy.close()
@@ -168,7 +168,7 @@ test('Migration 003 vers 005 et noms historiques après changement de fiche',t=>
   assert.deepEqual(result.history.map(m=>m.name),['Après','Avant'])
   assert.equal(result.projects[0].movements[0].name,'Avant')
   assert.equal(result.parts[0].qty,3)
-  assert(readdirSync(dir).some(f=>f.includes('avant-v8')))
+  assert(readdirSync(dir).some(f=>f.includes('avant-v9')))
  }finally{db.close()}
 })
 
@@ -204,7 +204,7 @@ test('Migration 004 vers 005 avec catégorie libre, photo et emplacement existan
   [7,'Prototype','','ancienne-image','Note fictive','B','2','C'])
  assert.ok(categories.some(c=>c.custom&&c.name==='Prototype'))
  assert.equal(history[0].name,'Essai')
- assert.ok(readdirSync(dir).some(f=>f.includes('avant-v8')))
+ assert.ok(readdirSync(dir).some(f=>f.includes('avant-v9')))
 })
 
 test('Activation, finalisation et fichier KiCad local',t=>{

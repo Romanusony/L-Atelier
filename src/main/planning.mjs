@@ -1,5 +1,5 @@
 import {coverage} from './budget.mjs'
-import {amount,clean,currency,date,micros,requireValid as check} from './catalog.mjs'
+import {amount,clean,currency,date,micros,quote,requireValid as check} from './catalog.mjs'
 
 // Les réservations existantes restent prioritaires. Seul le reliquat est distribué.
 export function allocate(db){
@@ -42,9 +42,29 @@ export function taskAction(db,a){
 const keys=['components','pcb','assembly','shipping','tax','other']
 export function finances(db,a){
  const id=a.id
- if(a.type==='costs'){
-  const costs={boards:amount(a.boards),currency:currency(a.currency)}
-  for(const k of keys.slice(1))costs[k]=micros(a[k]||'0')
+ if(a.type==='costs'||a.type==='boards'){
+  const project=db.prepare('SELECT costs,batch FROM project WHERE id=?').get(id)
+  const costs=JSON.parse(project.costs)
+  const boards=amount(a.boards??costs.boards)
+  if(boards!==costs.boards||a.convert){
+   check(!project.batch,'Annulez l’assemblage avant de changer le nombre de cartes.')
+   const rows=db.prepare(`SELECT b.*,p.unit_micros,o.payload FROM bom b
+    LEFT JOIN part p ON p.id=b.part_id LEFT JOIN offer o ON o.code=b.code WHERE b.project_id=?`).all(id)
+   const update=db.prepare('UPDATE bom SET per_card=?,qty=?,reserved=min(reserved,?),price=?,currency=? WHERE id=?')
+   for(const l of rows){
+    check(l.per_card!=null||a.convert===true,'Confirmez les quantités par carte de cette ancienne nomenclature.')
+    const base=l.per_card??l.qty
+    const qty=amount(base*boards)
+    const offer=!l.manual_price&&l.unit_micros==null&&l.payload?JSON.parse(l.payload):null
+    const price=quote(offer,qty)
+    update.run(base,qty,qty,price??l.price,price==null?l.currency:offer.currency,l.id)
+   }
+   costs.boards=boards
+  }
+  if(a.type==='costs'){
+   costs.currency=currency(a.currency)
+   for(const k of keys.slice(1))costs[k]=micros(a[k]||'0')
+  }
   db.prepare('UPDATE project SET costs=? WHERE id=?').run(JSON.stringify(costs),id)
   return
  }

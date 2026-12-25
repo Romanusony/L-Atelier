@@ -92,3 +92,11 @@ tr.partItem img{width:58px;height:44px}
 .projectTotal strong{font-size:20px;color:var(--green)}
 .projectTotal small{display:block;color:var(--ink);margin-top:5px}
 .summary{flex-wrap:wrap}.summary .projectTotal{margin-left:auto}
+
+.boardCount,.boardCount label{display:flex;align-items:center;gap:14px}
+.boardCount input{width:110px}.boardCount label{white-space:nowrap;font-weight:600}
+.task .taskToggle{font-size:13px;color:var(--green)}
+.task .taskTitle:not(:focus){background:transparent;border-color:transparent}
+.task .subtask{background:transparent;border-left:3px solid var(--line);border-radius:0;padding:0 10px;margin:6px 0 6px 22px}
+.task .notes{margin:4px 12px 10px 32px}
+.task .tools button{padding:7px 10px}

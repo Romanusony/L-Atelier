@@ -1,5 +1,5 @@
 import {Legend} from './ComponentPreview'
-import {Actions,Expenses,ProjectTotal,type Finance,type Task} from './Planning'
+import {Actions,BoardCount,Expenses,ProjectTotal,type Finance,type Task} from './Planning'
 import {Price} from './Price'
 import {Csv,decodeFile} from './Csv'
 import {partImage} from '../main/illustrations.mjs'
@@ -13,7 +13,7 @@ import {searchOffers} from './search.mjs'
 
 const fields={lcsc:'Référence LCSC',name:'Description',category:'Catégorie',maker:'Fabricant',mpn:'Référence fabricant',footprint:'Boîtier',value:'Valeur',specs:'Caractéristiques',tier:'Gamme',prices:'Paliers · quantité:prix|quantité:prix',currency:'Devise',stock:'Stock fournisseur',datasheet:'Lien vers la fiche technique',url:'Lien fournisseur',source:'Source',date:'Date des prix et du stock'}
 export type Offer=Record<keyof typeof fields,string>&{synced:string}
-type Line={mpn:string,stock:number,consumed:number,missing:number,compatible:number,assembly:string,designators:string,footprint:string,component_value:string,manual_price:number,id:number,part_id:number|null,label:string,code:string,qty:number,reserved:number,free:number,price:number|null,currency:string,box:string,drawer:string,slot:string}
+type Line={per_card:number|null,mpn:string,stock:number,consumed:number,missing:number,compatible:number,assembly:string,designators:string,footprint:string,component_value:string,manual_price:number,id:number,part_id:number|null,label:string,code:string,qty:number,reserved:number,free:number,price:number|null,currency:string,box:string,drawer:string,slot:string}
 export type Project=Finance&{created:string|null,progress:number,tasks:Task[],pcb?:{reference:string,fabrication:string},id:number,revision:number,name:string,kind:string,status:string,priority:string,start:string,due:string,notes:string,image:string,description:string,archived:number,active:number,completed_at:string,batch:string|null,attachments:{id:number,name:string,mime:string,size:number,sha256:string,kind:string}[],lines:Line[],movements:Data['history']}
 const statuses=['Prévu','En cours','En pause','Terminé']
 const titles:Record<string,string>={project:'Fiche projet',line:'Composant de la BOM',archive:'Archivage et restauration',activate:'Activer ce projet ?',finish:'Terminer ce projet ?',drop:'Retirer cette ligne ?',assemble:'Confirmer la sortie de stock ?',undo:'Annuler cet assemblage ?',offer:'Nouvelle offre locale',offers:'Importer le catalogue ?',stock:'Ajouter au stock personnel',attach:'Ajouter à une BOM'}
@@ -163,17 +163,19 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
  {!list.length&&<p>{projects.length?'Aucun projet pour ces filtres.':'Créez un projet pour préparer votre première nomenclature.'}</p>}</section></>
  :<><div className="tools"><button onClick={()=>{mark([]);select(0)}}><ArrowLeft/> Tous les projets</button>
  {!p.archived&&btn('project','Modifier')}{!p.archived&&!p.active&&!p.batch&&btn('activate','Activer le projet',true)}{p.active&&btn('finish','Terminer le projet',true)}{!p.active&&btn('archive',p.archived?'Restaurer':'Archiver')}</div>
- <section className="summary">{p.image&&<img src={p.image} alt={p.name}/>}<div><h2>{p.name}</h2>
+ <section className="summary">{p.image&&<img src={p.image} alt={p.name}/>}<div><h2>{p.name} · {p.costs.boards} carte(s)</h2>
  <strong>{p.kind} · {p.status} · Priorité {p.priority.toLowerCase()} {p.active&&' · Actif'} {p.batch&&' · Assemblé'}</strong>
  <small>Début {p.start||'—'} · Échéance {p.due||'—'}</small><p className="notes">{p.description}</p><p className="notes">{p.notes}</p></div>{report&&<ProjectTotal report={report}/>}</section>
  <section><h2>Actions · {p.progress} %<button onClick={()=>navigate(7,p.id)}>PCB et fabrication</button></h2>
  <small>Création · {p.created||'Date inconnue'}</small><progress max="100" value={p.progress}/>
- <Actions p={p} save={save}/></section>
+ <Actions key={p.id} p={p} save={save}/></section>
  <section><h2>Fichiers du projet</h2><label className="file"><FileUp/> Ajouter un fichier KiCad, STL, BOM ou document<input type="file" accept=".kicad_pro,.kicad_pcb,.kicad_sch,.stl,.step,.csv,.pdf,.png,.jpg,.jpeg" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(file.size>10*1024*1024){fail('Fichier limité à 10 Mo.');return}const result=await window.atelier.save({type:'attachment-add',id:p.id,revision:p.revision,confirmed:true,name:file.name,mime:file.type,data:await fileData(file)});if(result.error)fail(result.error);else refresh(await window.atelier.read())}}/></label>
  {!p.attachments?.length&&<p>Aucun fichier associé.</p>}{p.attachments?.filter(a=>a.kind!=='invoice').map(a=><div className="row" key={a.id}><span>{a.name}<small>{a.mime} · {(a.size/1024).toFixed(1)} Ko · {a.sha256.slice(0,12)}</small></span><button onClick={async()=>{try{if(await window.atelier.attachment(a.id))tell('Copie enregistrée.')}catch{fail('Fichier indisponible ou déjà présent dans ce dossier.')}}}>Enregistrer une copie</button></div>)}</section>
  <section><h2>Nomenclature (BOM)<span>Composants · {estimate((priced??p.lines).filter(l=>l.assembly!=='absent'))}</span></h2>
+ <BoardCount key={p.id} p={p} save={save}/>
+ <p>Indiquez les quantités pour une carte. Le total inclut les pièces à monter, même si elles manquent en stock.</p>
  <div className="tools">{editable(p)&&<>{btn('line','Ajouter une ligne',true)}<Csv type="bom" label="Importer CSV" save={text=>save({type:'import',text,confirmed:true})}/></>}
- {!!p.lines.length&&<button onClick={()=>download()}><FileDown/> Exporter CSV</button>}{p.lines.some(l=>l.assembly==='jlc')&&<button onClick={()=>download(true)}>Exporter BOM JLCPCB</button>}</div>
+ {!!p.lines.length&&<button onClick={()=>download()}><FileDown/> Exporter CSV {p.lines.some(l=>l.per_card==null)?'':'par carte'}</button>}{p.lines.some(l=>l.assembly==='jlc')&&<button onClick={()=>download(true)}>Exporter BOM JLCPCB</button>}</div>
  {editable(p)&&!!p.lines.length&&<div className="tools">
  <button onClick={()=>mark(p.lines.filter(l=>l.compatible).map(l=>l.id))}>Sélectionner tous les compatibles</button>
  <button onClick={()=>mark([])}>Tout désélectionner</button>
@@ -185,7 +187,7 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
  <div>{editable(p)&&<input type="checkbox" aria-label={'Sélectionner '+l.label} checked={checked.includes(l.id)} onChange={e=>mark(e.target.checked?[...checked,l.id]:checked.filter(id=>id!==l.id))}/>}
  {part&&<img className="mini" src={partImage(part,data.categories)}/>}<strong>{l.label}</strong>{part&&<Legend part={part}/>}
  <small>{[l.designators,l.code,part?.attributes.Couleur,part?.attributes.Tolérance,part?.attributes['Valeur (Ω)']||part?.value||l.component_value,part?.footprint||l.footprint,place(l)].filter(Boolean).join(' · ')}</small></div>
- <div>Besoin × {l.qty}<small>Stock {l.stock??'—'} · Disponible {l.free}</small>
+ <div><strong>{l.per_card==null?'Lot historique':l.per_card+' × '+p.costs.boards+' carte(s)'} = {l.qty}</strong><small>Stock {l.stock??'—'} · Disponible {l.free}</small>
  <small>Réservé ici {l.reserved} · Consommé {l.consumed}</small>
  {!p.batch&&l.missing>0&&<b className="alert">Manque {l.missing}</b>}</div>
  <div><select className={l.assembly==='jlc'?'selectedMode':''} disabled={!editable(p)} value={l.assembly} onChange={e=>change({mode:e.target.value})}>
@@ -222,7 +224,7 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
  <optgroup label="Inventaire">{parts.map(r=><option key={r.id} value={'p:'+r.id}>{r.name} · {r.attributes.Couleur} {r.attributes.Tolérance} {r.lcsc} · {address(r)}</option>)}</optgroup>
  <optgroup label="Catalogue">{offers.map(r=><option key={r.lcsc} value={'c:'+r.lcsc}>{r.lcsc} · {r.name}</option>)}</optgroup></select></label>
  <label>Repères PCB<input name="designators" defaultValue={line?.designators||''} placeholder="R1, R2…"/></label><div className="fields"><label>Prix unitaire du projet<input name="price" placeholder="Inventaire ou catalogue" defaultValue={line?.manual_price&&line.price!=null?line.price/1e6:''}/></label><label>Devise<input name="currency" defaultValue={line?.currency||'EUR'}/></label></div></>}
- {['line','attach'].includes(mode)&&<label>Quantité nécessaire<input name="qty" type="number" min="1" required defaultValue={line?.qty??1}/></label>}
+ {['line','attach'].includes(mode)&&<label>Quantité par carte{line?.per_card===null&&<small>Ancien total du lot · {line.qty}. Indiquez la quantité pour une seule carte.</small>}<input name="qty" type="number" min="1" required defaultValue={line?.per_card===null?'':line?.per_card??1}/></label>}
  {mode==='offers'&&<><p>{rows.length} lignes · Aperçu des cinq premières</p>
  {rows.slice(0,5).map((r,i)=><small key={i}>{Object.values(r).filter(Boolean).join(' · ')}</small>)}
  <p>Confirmez vos droits d’utilisation. Les références identiques seront actualisées.</p></>}

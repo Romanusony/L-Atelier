@@ -1,3 +1,11 @@
+# L’Atelier 1.2.0 · Quantités par carte et actions compactes
+
+Installateur Windows x64 · Atelier-1.2.0-x64.exe
+
+La nomenclature et les imports indiquent les quantités pour une carte. Les besoins, réservations et prix prévisionnels suivent le nombre de cartes. Les frais et factures restent ceux du lot. Les projets existants à plusieurs cartes conservent leurs totaux jusqu’à confirmation ou correction de chaque ligne. Les champs vides des actions se masquent après la saisie.
+
+Le schéma 009 nécessite cette version. Sauvegardez vos données avant la mise à jour.
+
 # L’Atelier 1.1.2 · Total du projet
 
 Installateur Windows x64 · Atelier-1.1.2-x64.exe

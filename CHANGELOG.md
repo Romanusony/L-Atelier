@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.2.0 · Quantités par carte et actions compactes
+
+Prix prévisionnel, besoins et réservations du lot dès la préparation. Détails des actions à la demande.
+
 ## 1.1.2 · Prix du projet
 
 Total actualisé pendant la saisie, prix de catalogue et couverture partielle des composants par les factures JLCPCB.

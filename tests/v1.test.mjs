@@ -46,7 +46,7 @@ test('006 vers 007, copie, sauvegarde et restauration après fermeture',async t=
  let db=openStore(file)
  db.change(resistor)
  db.close()
- assert.ok(readdirSync(dir).some(f=>f.includes('avant-v8')))
+ assert.ok(readdirSync(dir).some(f=>f.includes('avant-v9')))
  await backupDatabase(dir,archive)
  db=openStore(file)
  db.change(resistor)
@@ -101,4 +101,24 @@ test('Une archive incorrecte laisse la base intacte',async t=>{
  const before=readFileSync(file)
  await assert.rejects(restoreDatabase(dir,file))
  assert.deepEqual(readFileSync(file),before)
+})
+
+test('008 vers 009, anciens totaux de lot préservés avant conversion explicite',t=>{
+ const file=join(directory(t),'atelier.sqlite')
+ const old=new DatabaseSync(file)
+ for(let n=1;n<=8;n++)old.exec(readFileSync('src/main/db/00'+n+'.sql','utf8'))
+ old.exec(`INSERT INTO project(name,kind,status,costs) VALUES('Lot fictif','Essai','Prévu','{"boards":3,"currency":"EUR"}');
+ INSERT INTO bom(project_id,label,qty,price) VALUES(1,'Fictif',4,250000)`)
+ old.close()
+ const db=openStore(file)
+ try{
+ const line=()=>db.snapshot().projects[0].lines[0]
+ assert.equal(line().qty,4)
+ assert.equal(line().per_card,null)
+ assert.throws(()=>db.change({type:'boards',id:1,revision:0,boards:5}))
+ db.change({type:'boards',id:1,revision:0,boards:3,convert:true})
+ assert.equal(line().qty,12)
+ db.change({type:'boards',id:1,revision:1,boards:2})
+ assert.equal(line().qty,8)
+ }finally{db.close()}
 })

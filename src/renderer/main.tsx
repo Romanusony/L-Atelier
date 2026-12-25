@@ -156,7 +156,7 @@ function App(){
  <details><summary>Ajouter à un projet</summary>
  {data.projects.filter(p=>!p.archived&&!p.batch).map(p=><button key={p.id} onClick={async()=>{
  const line=p.lines.find(l=>l.part_id===current.id)
- const qty=prompt('Quantité à inscrire dans la nomenclature de '+p.name,String(line?.qty??1))
+ const qty=prompt('Quantité par carte pour '+p.name,line?.per_card===null?'':String(line?.per_card??1))
  if(qty)await commit({type:'line',id:p.id,revision:p.revision,part:current.id,line:line?.id,qty,price:line?.manual_price&&line.price!=null?String(line.price/1e6):'',currency:line?.currency})
  }}>{p.name} · {p.lines.find(l=>l.part_id===current.id)?.qty??'Ajouter'}</button>)}
  <button onClick={()=>navigate(3)}>Gérer les projets</button></details>

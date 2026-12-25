@@ -6,7 +6,7 @@ const refs=l=>(l.designators||'').trim().split(/[,;\s]+/).filter(Boolean)
 export function selectedBom(lines){
  const rows=[['Comment','Designator','Footprint','LCSC Part #','Quantity']]
  for(const l of lines.filter(l=>l.assembly==='jlc'&&l.compatible)){
-  rows.push([l.component_value||l.label,refs(l).join(','),l.footprint,l.code,l.qty])
+  rows.push([l.component_value||l.label,refs(l).join(','),l.footprint,l.code,l.per_card??l.qty])
  }
  return csv(rows)
 }

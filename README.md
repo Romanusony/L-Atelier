@@ -1,6 +1,6 @@
 # L’Atelier
 
-Version Windows 1.1.2 · [Journal des modifications](CHANGELOG.md) · [Interface Registre et trois autres propositions](docs/maquettes/v1.html#D).
+Version Windows 1.2.0 · [Journal des modifications](CHANGELOG.md) · [Interface Registre et trois autres propositions](docs/maquettes/v1.html#D).
 
 Depuis l’accueil, choisissez Résistances, entrez `4k7`, vérifiez l’aperçu et renseignez la quantité. Le nom et le rangement sont facultatifs. Essayez aussi `0.1uF` pour 100 nF. Laissez l’unité sur Auto si vous tapez le préfixe. Dans Inventaire, choisissez la catégorie puis ouvrez les filtres techniques pour rechercher entre deux valeurs. Ctrl K ouvre la recherche globale.
 
@@ -12,7 +12,7 @@ Résistances;4k7;50;tht;Axial
 Condensateurs;100n;80;smd;0805
 ```
 
-Le schéma 008 nécessite la version 1.1.0. Avant la première ouverture, sauvegardez votre base dans l’ancienne version. Une copie supplémentaire est créée automatiquement avant la migration. Les mises à jour automatiques sont désactivées par défaut.
+Le schéma 009 nécessite la version 1.2.0. Avant la première ouverture, sauvegardez votre base dans l’ancienne version. Une copie supplémentaire est créée automatiquement avant la migration. Les mises à jour automatiques sont désactivées par défaut.
 
 Avec Node.js 24 ou 26 et npm, exécuter `npm ci` après clonage puis `npm run demo` pour ouvrir des exemples temporaires. Electron télécharge son moteur au premier lancement. Ensuite les fonctions disponibles sont locales.
 

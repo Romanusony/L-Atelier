@@ -131,3 +131,11 @@
 - Recette finale 1.1.2 · 47 tests réussis, build TypeScript et NSIS, extraction et reprise contrôlées. Premier essai du paquet interrompu sur une lecture de prix, puis succès à la relance et avec attente de persistance bornée à 5 s. Installateur local non signé et non publié. SHA-256 FDAC0CEE6427FD7E9B45F67E3001E0F6FC475E8284699765489CBC259C288A62
 - Publication 1.1.2 demandée sur le dépôt public de L’Atelier. Visibilité PUBLIC confirmée, 47 tests réussis, manifeste et empreinte de l’installateur vérifiés.
 - Version 1.1.2 publiée sur https://github.com/Romanusony/L-Atelier/releases/tag/v1.1.2. Commit e65f7b2 et tag vérifiés sur GitHub. Dernière version stable confirmée, tailles et SHA-256 des trois fichiers identiques aux originaux avant et après publication.
+
+- Quantités par carte · Migration 009 avec copie de sécurité. Base unitaire distincte du besoin total pour les réservations, le prix prévisionnel et les sorties confirmées. Les anciens lots de plusieurs cartes restent inchangés avant confirmation. Exports de nomenclature par carte.
+
+- Interface · Nombre de cartes enregistré dans la nomenclature, détail du calcul par ligne. Bouton Détails pour ajouter une description et des sous-actions. Les éléments renseignés restent visibles après la saisie.
+
+- Recette 1.2.0 · Vérification Electron du total multiplié avant assemblage et des champs repliés après saisie. Ajout du scénario de migration d’un lot historique à trois cartes et ajustement du bouton de modification des sous-actions.
+- Recette finale 1.2.0 · npm test 50/50 après correction de la fermeture du fichier de test SQLite. Build et NSIS réussis. Après un premier essai pendant la création du paquet, deux parcours Electron validés sur le paquet complet. Persistance sur deux lancements, extraction, migration et manifeste vérifiés. Installateur local non signé et non publié. SHA-256 E249CE2DB8C1E3405043EA871C143379FB39481FF6DD98C271715F17A509E356
+- Publication 1.2.0 demandée sur le dépôt public de L’Atelier. Visibilité PUBLIC confirmée, 50 tests réussis, manifeste et empreinte de l’installateur vérifiés.

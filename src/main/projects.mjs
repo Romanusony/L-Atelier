@@ -38,7 +38,7 @@ export function importBom(text){
 }
 export function exportBom(lines){
  const cell=v=>'"'+String(v??'').replace(/^(?=[=+@\-\t\r])/,"'").replaceAll('"','""')+'"'
- return '\uFEFF'+columns.join(';')+'\r\n'+lines.map(l=>[l.label,l.code||l.lcsc,l.mpn,l.qty,l.price==null?'':l.price/1e6,l.currency,l.designators,l.component_value,l.footprint].map(cell).join(';')).join('\r\n')
+ return '\uFEFF'+columns.join(';')+'\r\n'+lines.map(l=>[l.label,l.code||l.lcsc,l.mpn,l.per_card??l.qty,l.price==null?'':l.price/1e6,l.currency,l.designators,l.component_value,l.footprint].map(cell).join(';')).join('\r\n')
 }
 function lines(db,id){
  return db.prepare(`SELECT b.*,p.unit_micros inventoryPrice,p.currency inventoryCurrency,o.payload offer,pr.archived,pr.batch,a.qty stock,coalesce((SELECT -sum(delta) FROM movement WHERE project_id=b.project_id AND part_id=b.part_id),0) consumed,coalesce(nullif(p.mpn,''),b.reference) mpn,p.lcsc,p.name,coalesce(a.qty-a.held,0) free,
@@ -163,7 +163,7 @@ export function projectAction(db,a){
   return id
  }
  if(a.type==='task'){taskAction(db,a);return id}
- if(a.type==='costs'||a.type==='invoice'&&(a.invoice||a.remove)){finances(db,a);return id}
+ if(a.type==='boards'||a.type==='costs'||a.type==='invoice'&&(a.invoice||a.remove)){finances(db,a);return id}
  if(a.type==='pcb'){
   run('INSERT INTO pcb VALUES(?,?,?) ON CONFLICT(project_id) DO UPDATE SET reference=excluded.reference,fabrication=excluded.fabrication',id,clean(a.reference??''),clean(a.fabrication??'',4000))
   return id
@@ -242,7 +242,8 @@ export function projectAction(db,a){
  check(['line','import'].includes(a.type))
  const rows=a.type==='import'?importBom(a.text):[a]
  for(const r of rows){
-  const qty=amount(r.qty)
+  const perCard=amount(r.qty)
+  const qty=amount(perCard*JSON.parse(p.costs).boards)
   let code=clean(r.code??'')
   let part=r.part?one('SELECT p.* FROM part p JOIN stock USING(id) WHERE id=?',amount(r.part)):null
   check(!r.part||part,'Référence indisponible')
@@ -259,7 +260,7 @@ export function projectAction(db,a){
   const unit=currency(price!=null?r.currency:part?.unit_micros!=null?part.currency:fromCatalog!=null?offer.currency:part?.currency||'EUR')
   const line=a.type==='line'?a.line||0:0
   check(!one('SELECT 1 FROM bom WHERE project_id=? AND id<>? AND (part_id=? OR (code=? AND code<>?) OR (part_id IS NULL AND ? IS NULL AND label=? AND code=? AND footprint=? AND reference=?))',id,line,part?.id??null,code,'',part?.id??null,label,code,r.footprint||'',r.mpn||''),'Composant déjà présent, modifiez sa quantité')
-  const args=[part?.id??null,label,qty,code,cost,unit,clean(r.mpn||part?.mpn||offer?.mpn||''),Number(price!=null),id]
+  const args=[part?.id??null,label,qty,perCard,code,cost,unit,clean(r.mpn||part?.mpn||offer?.mpn||''),Number(price!=null),id]
   if(line){
    const old=list.find(l=>l.id===line)
    check(old,'Ligne absente')
@@ -267,8 +268,8 @@ export function projectAction(db,a){
    if(!same)run("UPDATE bom SET compatible=0,assembly='manuel',reserved=0,footprint=?,component_value=? WHERE id=?",part?.footprint??'',part?.value??'',line)
    if(r.designators!==undefined)run('UPDATE bom SET designators=? WHERE id=?',clean(r.designators,4000),line)
    run("UPDATE bom SET reserved=CASE WHEN part_id IS ? THEN min(reserved,?) ELSE 0 END WHERE id=? AND project_id=?",part?.id??null,qty,line,id)
-   check(run('UPDATE bom SET part_id=?,label=?,qty=?,code=?,price=?,currency=?,reference=?,manual_price=? WHERE project_id=? AND id=?',...args,line).changes)}
-  else {const added=run('INSERT INTO bom(part_id,label,qty,code,price,currency,reference,manual_price,project_id) VALUES(?,?,?,?,?,?,?,?,?)',...args).lastInsertRowid
+   check(run('UPDATE bom SET part_id=?,label=?,qty=?,per_card=?,code=?,price=?,currency=?,reference=?,manual_price=? WHERE project_id=? AND id=?',...args,line).changes)}
+  else {const added=run('INSERT INTO bom(part_id,label,qty,per_card,code,price,currency,reference,manual_price,project_id) VALUES(?,?,?,?,?,?,?,?,?,?)',...args).lastInsertRowid
    run('UPDATE bom SET designators=?,footprint=?,component_value=? WHERE id=?',clean(r.designators??'',4000),clean(r.footprint??part?.footprint??''),clean(r.value??part?.value??''),added)
   }
  }

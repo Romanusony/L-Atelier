@@ -20,7 +20,7 @@ export function openStore(path) {
   const db=new DatabaseSync(path)
   db.exec('PRAGMA foreign_keys=ON; PRAGMA recursive_triggers=ON')
   const version=db.prepare('PRAGMA user_version').get().user_version
-  const latest=8
+  const latest=9
   function saveUnits(id,m){
     db.prepare('UPDATE part SET si=?,dimension=?,electrical=? WHERE id=?').run(m.si,m.dimension,JSON.stringify(m.electrical),id)
   }
@@ -67,7 +67,7 @@ export function openStore(path) {
     db.exec('BEGIN IMMEDIATE')
     try{
       const id=apply(action)
-      if(!['release','preference','task','invoice','costs'].includes(action.type))allocate(db)
+      if(!['release','preference','task','invoice'].includes(action.type))allocate(db)
       db.exec('COMMIT')
       return id
     }catch(error){db.exec('ROLLBACK');throw error}
