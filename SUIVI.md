@@ -120,3 +120,13 @@
 - Recette finale 1.1.1 · npm test 45/45, compilation et deux parcours Electron depuis le paquet réussis. Installateur local non signé, extraction, manifeste et migration vérifiés. SHA-256 1ED69C8AC720D5485D2BCE2D6256D477E7DC49BA0092DA15D31B77E841F06036. Aucune publication, installation native ou synchronisation.
 - Préparation de la publication publique 1.1.1 demandée sur le même dépôt. Visibilité PUBLIC confirmée, 45 tests réussis, manifeste local et empreinte de l’installateur vérifiés.
 - Version 1.1.1 publiée sur https://github.com/Romanusony/L-Atelier/releases/tag/v1.1.1. Commit 32efc60 et tag vérifiés sur GitHub. Dernière version stable confirmée, tailles et SHA-256 des trois fichiers identiques aux originaux avant et après publication.
+
+- Prix du projet · Le calcul existant utilisait les prix déjà stockés. Ajout du repli sur le prix d’inventaire puis le catalogue pour les lignes automatiques ouvertes. Distinction entre composants couverts par la facture JLCPCB et composants à ajouter. Les quantités de la nomenclature restent celles du projet entier.
+
+- Interface · Total détaillé en tête du projet et dans les dépenses, mise à jour pendant la saisie du tarif et conservation des prix automatiques à la clôture.
+
+- Recette 1.1.2 · Ajout des scénarios de factures mixtes, prix absents, repli catalogue, prix spécifiques et total en direct dans Electron.
+
+- Parcours Electron réussi · Le total affiche 8,991 EUR pendant la saisie, puis 16,991 EUR après import de 1 EUR de composants et ajout de 7 EUR de frais. Contrôle supplémentaire des prix à l’archivage et à l’assemblage.
+- Recette finale 1.1.2 · 47 tests réussis, build TypeScript et NSIS, extraction et reprise contrôlées. Premier essai du paquet interrompu sur une lecture de prix, puis succès à la relance et avec attente de persistance bornée à 5 s. Installateur local non signé et non publié. SHA-256 FDAC0CEE6427FD7E9B45F67E3001E0F6FC475E8284699765489CBC259C288A62
+- Publication 1.1.2 demandée sur le dépôt public de L’Atelier. Visibilité PUBLIC confirmée, 47 tests réussis, manifeste et empreinte de l’installateur vérifiés.

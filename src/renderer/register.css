@@ -87,3 +87,8 @@ dialog th select{min-width:145px}
 .partPreview img{width:98px;height:68px;object-fit:contain}
 .bandLegend{line-height:1.55;color:var(--ink)}
 tr.partItem img{width:58px;height:44px}
+
+.projectTotal{display:flex;flex-wrap:wrap;gap:12px 26px;background:var(--tint);padding:16px 20px;border-radius:14px;font-variant-numeric:tabular-nums;margin:12px 0}
+.projectTotal strong{font-size:20px;color:var(--green)}
+.projectTotal small{display:block;color:var(--ink);margin-top:5px}
+.summary{flex-wrap:wrap}.summary .projectTotal{margin-left:auto}

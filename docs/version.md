@@ -1,3 +1,9 @@
+# L’Atelier 1.1.2 · Total du projet
+
+Installateur Windows x64 · Atelier-1.1.2-x64.exe
+
+Le total affiche les composants montés, les frais et les factures par devise. Les prix spécifiques du projet sont prioritaires. Les factures peuvent couvrir uniquement les composants posés par JLCPCB. Les prix manquants sont signalés.
+
 # L’Atelier 1.1.1 · Illustrations des composants
 
 Installateur Windows x64 · Atelier-1.1.1-x64.exe

@@ -102,9 +102,15 @@ module.exports=async function register(){
  const price=find('.bomLine .unitPrice input')
  price.focus()
  await set('.bomLine .unitPrice input','0,009')
+ check(find('.summary .projectTotal').innerText.includes('8,991 EUR'),'Total en cours de saisie')
  price.blur()
- await pause()
- check((await window.atelier.read()).projects[0].lines[0].price===9000,'Prix projet')
+ const deadline=Date.now()+5000
+ let recorded=false
+ do{
+  await pause()
+  recorded=(await window.atelier.read()).projects[0].lines[0].price===9000
+ }while(!recorded&&Date.now()<deadline)
+ check(recorded,'Prix projet')
  find('.bomLine label input').click()
  await pause()
  await click('Sélectionner tous les compatibles')
@@ -119,6 +125,10 @@ module.exports=async function register(){
  await set('dialog th:nth-child(2) select','quantite')
  await click('Valider l’import')
  check((await window.atelier.read()).projects[0].lines[1].qty===2,'Correction CSV')
+ await field('pcb','5')
+ await field('shipping','2')
+ await click('Enregistrer les frais')
+ check(all('.projectTotal').length===2&&all('.projectTotal').every(el=>el.innerText.includes('16,991 EUR')&&el.innerText.includes('Composants 9,991')),'Total avec frais et composants')
  await click('PCB et fabrication')
  await field('reference','FICT-001')
  await click('Enregistrer la fiche PCB')

@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {budget,money,headings} from '../main/budget.mjs'
+import {budget,money,headings,coverage} from '../main/budget.mjs'
 import type {Project} from './Workshop'
 
 export type Task={id:number,parent:number|null,title:string,description:string,done:number}
@@ -46,10 +46,19 @@ export function Actions({p,save}:Props){
  return <>{group(null)}{add(null)}</>
 }
 
-export function Expenses({p,save}:Props){
+export function ProjectTotal({report}:{report:ReturnType<typeof budget>}){
+ return <div className="projectTotal" aria-live="polite">
+ {report.totals.map(r=><div key={r.currency}>
+ <strong>{report.missing?'Total partiel':'Total du projet'} · {money(r.value)} {r.currency}</strong>
+ <small>Composants {money(r.components)} + frais et factures {money(r.expenses)} {r.currency}</small>
+ <small>{money(r.each)} {r.currency} par carte</small>
+ </div>)}
+ {!!report.missing&&<small className="alert">{report.missing} ligne(s) sans prix à compléter dans la nomenclature</small>}
+ </div>
+}
+export function Expenses({p,save,report}:Props&{report:ReturnType<typeof budget>}){
  const [edit,set]=useState<Partial<Invoice>>(),[pdf,file]=useState<{name:string,data:string}>(),[error,fail]=useState('')
  const {costs}=p
- const report=budget(p)
  const close=()=>{set(undefined);file(undefined);fail('')}
  return <section><h2>Factures et dépenses</h2>
  {!p.archived&&<label className="file">Ajouter une facture PDF<input type="file" accept=".pdf" onChange={async e=>{
@@ -69,7 +78,7 @@ export function Expenses({p,save}:Props){
  }}/></label>}
  {error&&<p role="alert">{error}</p>}
  {p.invoices.map(i=><div key={i.id} className="row"><span>{i.number} · {i.issued} · {money(BigInt(i.amount))} {i.currency}
- <small>Postes couverts · {i.covers.map(k=>headings[k]).join(', ')||'Aucun'}</small></span><div className="tools">
+ <small>Postes couverts · {i.covers.map(k=>coverage[k]).join(', ')||'Aucun'}</small></span><div className="tools">
  <button onClick={()=>window.atelier.openInvoice(i.id).catch(()=>fail('Impossible d’ouvrir ce PDF.'))}>Consulter</button>
  {!p.archived&&<><button onClick={()=>set(i)}>Modifier la facture</button>
  <button onClick={()=>{if(confirm('Retirer cette facture et son PDF ?'))save({type:'invoice',invoice:i.id,confirmed:true,remove:true})}}>Supprimer</button></>}</div></div>)}
@@ -85,8 +94,8 @@ export function Expenses({p,save}:Props){
  <label>Date<input type="date" name="issued" defaultValue={edit.issued}/></label>
  <label>Montant<input required inputMode="decimal" name="price" defaultValue={edit.amount==null?'':money(BigInt(edit.amount))}/></label>
  <label>Devise<input required name="currency" pattern="[A-Z]{3}" defaultValue={edit.currency||costs.currency}/></label></div>
- <p>Cochez les postes entièrement inclus dans cette facture. Leur estimation sera exclue du total dans toutes les devises.</p>
- {Object.entries(headings).map(([k,v])=><label key={k}><input type="checkbox" name="covers" value={k} defaultChecked={edit.covers?.includes(k)}/>{v}</label>)}
+ <p>Si la facture ne couvre que les pièces posées par JLCPCB, cochez la deuxième option pour garder les pièces montées à la main dans le total. Chaque poste coché est exclu des estimations dans toutes les devises.</p>
+ {Object.entries(coverage).map(([k,v])=><label key={k}><input type="checkbox" name="covers" value={k} defaultChecked={edit.covers?.includes(k)}/>{v}</label>)}
  {error&&<p role="alert">{error}</p>}
  <div className="actions"><button type="button" onClick={close}>Annuler</button><button className="primary">Enregistrer la facture</button></div>
  </form></dialog>}
@@ -98,9 +107,9 @@ export function Expenses({p,save}:Props){
  {Object.entries(headings).slice(1).map(([k,v])=><label key={k}>{v}<input inputMode="decimal" name={k} defaultValue={money(BigInt(costs[k]||0))}/></label>)}
  <button>Enregistrer les frais</button></fieldset></form>
  <h3>Récapitulatif financier</h3>
- {report.items.map((r,j)=><div className="row" key={j}>{r.number?'Facture '+r.number:headings[r.key]}
+ <p>Les quantités de la nomenclature couvrent tout le projet. Les pièces non montées ou déjà facturées ne sont pas ajoutées.</p>
+ {report.items.map((r,j)=><div className="row" key={j}>{r.number?'Facture '+r.number:r.key==='jlcParts'?'Composants JLCPCB':headings[r.key]}
  {r.covers.length?<span>Inclus dans {r.covers.join(', ')} · <s>{money(r.value)} {r.currency}</s></span>:<b>{money(r.value)} {r.currency}</b>}</div>)}
- {!!report.missing&&<p>Prix manquants · {report.missing} ligne(s)</p>}
- {report.totals.map(r=><h2 key={r.currency}>Total · {money(r.value)} {r.currency}<small>{money(r.each)} {r.currency} par carte</small></h2>)}
+ <ProjectTotal report={report}/>
  {report.totals.length>1&&<p>Devises séparées, sans conversion.</p>}</section>
 }

@@ -140,7 +140,7 @@ export function openStore(path) {
           Number(autoName),field(action.name,true),field(action.category,true),field(action.maker),mpn,lcsc,field(action.footprint),
           number(action.threshold),field(action.value),clean(action.specs,1000),price,currency(action.currency),id)
         extras(db,id,action,old)
-        if(action.price!==undefined||old.currency!==action.currency)db.prepare('UPDATE bom SET price=?,currency=? WHERE part_id=? AND manual_price=0 AND project_id IN (SELECT id FROM project WHERE batch IS NULL AND archived=0)').run(price,action.currency,id)
+        if(price!==old.unit_micros||old.currency!==action.currency)db.prepare('UPDATE bom SET price=?,currency=? WHERE part_id=? AND manual_price=0 AND project_id IN (SELECT id FROM project WHERE batch IS NULL AND archived=0)').run(price,action.currency,id)
         saveUnits(id,m)
         if(['box','drawer','slot'].some(k=>Object.hasOwn(action,k))){
           bin=resolveBin(db,action)

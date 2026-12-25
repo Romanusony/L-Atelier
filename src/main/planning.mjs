@@ -1,3 +1,4 @@
+import {coverage} from './budget.mjs'
 import {amount,clean,currency,date,micros,requireValid as check} from './catalog.mjs'
 
 // Les réservations existantes restent prioritaires. Seul le reliquat est distribué.
@@ -53,7 +54,8 @@ export function finances(db,a){
  }
  const number=clean(a.number,100,true)
  check(!db.prepare('SELECT 1 FROM invoice WHERE project_id=? AND number=? AND id<>?').get(id,number,a.invoice||0),'Numéro déjà enregistré')
- check(Array.isArray(a.covers)&&a.covers.every(k=>keys.includes(k)))
+ check(Array.isArray(a.covers)&&a.covers.every(k=>Object.hasOwn(coverage,k)),'Poste de facture inconnu')
+ check(!(a.covers.includes('components')&&a.covers.includes('jlcParts')),'Choisissez une seule couverture des composants')
  const args=[number,date(a.issued),micros(a.price),currency(a.currency),JSON.stringify(a.covers)]
  if(a.invoice){
   check(db.prepare('UPDATE invoice SET number=?,issued=?,amount=?,currency=?,covers=? WHERE id=? AND project_id=?').run(...args,a.invoice,id).changes)

@@ -1,9 +1,9 @@
 import {Legend} from './ComponentPreview'
-import {Actions,Expenses,type Finance,type Task} from './Planning'
+import {Actions,Expenses,ProjectTotal,type Finance,type Task} from './Planning'
 import {Price} from './Price'
 import {Csv,decodeFile} from './Csv'
 import {partImage} from '../main/illustrations.mjs'
-import {money} from '../main/budget.mjs'
+import {budget,money} from '../main/budget.mjs'
 import {PartFields,partValues} from './PartFields'
 import {place as address} from '../main/components.mjs'
 import {useRef,useEffect,useState,type FormEvent} from 'react'
@@ -19,6 +19,10 @@ const statuses=['Prévu','En cours','En pause','Terminé']
 const titles:Record<string,string>={project:'Fiche projet',line:'Composant de la BOM',archive:'Archivage et restauration',activate:'Activer ce projet ?',finish:'Terminer ce projet ?',drop:'Retirer cette ligne ?',assemble:'Confirmer la sortie de stock ?',undo:'Annuler cet assemblage ?',offer:'Nouvelle offre locale',offers:'Importer le catalogue ?',stock:'Ajouter au stock personnel',attach:'Ajouter à une BOM'}
 const options=(list:string[])=>list.map(s=><option key={s}>{s}</option>)
 const place=(l:Line)=>l.part_id?address(l):'À associer'
+function ProjectListPrice({project}:{project:Project}){
+ const {totals,missing}=budget(project)
+ return <span>{missing?'Total partiel · ':''}{totals.map(t=>money(t.value)+' '+t.currency).join(' · ')}</span>
+}
 function estimate(lines:Line[]){
  const totals=new Map<string,bigint>()
  let unknown=0
@@ -50,6 +54,9 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
  const found=searchOffers(offers,query).filter(o=>!kind||o.category===kind)
  const o=found.find(r=>r.lcsc===code)??found[0]
  const p=projects.find(r=>r.id===selected)
+ const [draft,setDraft]=useState<{line:Line,price:number}>()
+ const priced=p?.lines.map(l=>draft?.line===l?{...l,price:draft.price}:l)
+ const report=p&&priced?budget({...p,lines:priced}):undefined
  const [checked,mark]=useState<number[]>([]),[ref,pick]=useState('')
  const selectedPart=parts.find(r=>'p:'+r.id===ref)
  const queue=useRef(Promise.resolve())
@@ -152,19 +159,19 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
  {targets.length?btn('attach','Ajouter à une BOM'):<button onClick={()=>navigate(3)}>Ouvrir les projets pour préparer une BOM</button>}
  {link(o.url||'https://www.lcsc.com/search?q='+o.lcsc,o.url?'Ouvrir la fiche fournisseur':'Rechercher chez LCSC')}{o.datasheet&&link(o.datasheet,'Fiche technique')}</section>}</div></>
  :!p?<><div className="tools"><button className="primary" onClick={()=>modal('project')}><Plus/> Nouveau projet</button></div>{searchBar}
- <section>{list.map(r=><button key={r.id} className="row" onClick={()=>select(r.id)}><span>{r.name}<small>{r.kind} · {r.lines.length} lignes · Priorité {r.priority.toLowerCase()}</small></span><span>{r.batch?'Assemblé':r.status}<small>{r.due}</small></span></button>)}
+ <section>{list.map(r=><button key={r.id} className="row" onClick={()=>select(r.id)}><span>{r.name}<small>{r.kind} · {r.lines.length} lignes · Priorité {r.priority.toLowerCase()}</small></span><ProjectListPrice project={r}/><span>{r.batch?'Assemblé':r.status}<small>{r.due}</small></span></button>)}
  {!list.length&&<p>{projects.length?'Aucun projet pour ces filtres.':'Créez un projet pour préparer votre première nomenclature.'}</p>}</section></>
  :<><div className="tools"><button onClick={()=>{mark([]);select(0)}}><ArrowLeft/> Tous les projets</button>
  {!p.archived&&btn('project','Modifier')}{!p.archived&&!p.active&&!p.batch&&btn('activate','Activer le projet',true)}{p.active&&btn('finish','Terminer le projet',true)}{!p.active&&btn('archive',p.archived?'Restaurer':'Archiver')}</div>
  <section className="summary">{p.image&&<img src={p.image} alt={p.name}/>}<div><h2>{p.name}</h2>
  <strong>{p.kind} · {p.status} · Priorité {p.priority.toLowerCase()} {p.active&&' · Actif'} {p.batch&&' · Assemblé'}</strong>
- <small>Début {p.start||'—'} · Échéance {p.due||'—'}</small><p className="notes">{p.description}</p><p className="notes">{p.notes}</p></div></section>
+ <small>Début {p.start||'—'} · Échéance {p.due||'—'}</small><p className="notes">{p.description}</p><p className="notes">{p.notes}</p></div>{report&&<ProjectTotal report={report}/>}</section>
  <section><h2>Actions · {p.progress} %<button onClick={()=>navigate(7,p.id)}>PCB et fabrication</button></h2>
  <small>Création · {p.created||'Date inconnue'}</small><progress max="100" value={p.progress}/>
  <Actions p={p} save={save}/></section>
  <section><h2>Fichiers du projet</h2><label className="file"><FileUp/> Ajouter un fichier KiCad, STL, BOM ou document<input type="file" accept=".kicad_pro,.kicad_pcb,.kicad_sch,.stl,.step,.csv,.pdf,.png,.jpg,.jpeg" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(file.size>10*1024*1024){fail('Fichier limité à 10 Mo.');return}const result=await window.atelier.save({type:'attachment-add',id:p.id,revision:p.revision,confirmed:true,name:file.name,mime:file.type,data:await fileData(file)});if(result.error)fail(result.error);else refresh(await window.atelier.read())}}/></label>
  {!p.attachments?.length&&<p>Aucun fichier associé.</p>}{p.attachments?.filter(a=>a.kind!=='invoice').map(a=><div className="row" key={a.id}><span>{a.name}<small>{a.mime} · {(a.size/1024).toFixed(1)} Ko · {a.sha256.slice(0,12)}</small></span><button onClick={async()=>{try{if(await window.atelier.attachment(a.id))tell('Copie enregistrée.')}catch{fail('Fichier indisponible ou déjà présent dans ce dossier.')}}}>Enregistrer une copie</button></div>)}</section>
- <section><h2>Nomenclature (BOM)<span>Estimation · {estimate(p.lines.filter(l=>l.assembly!=='absent'))}</span></h2>
+ <section><h2>Nomenclature (BOM)<span>Composants · {estimate((priced??p.lines).filter(l=>l.assembly!=='absent'))}</span></h2>
  <div className="tools">{editable(p)&&<>{btn('line','Ajouter une ligne',true)}<Csv type="bom" label="Importer CSV" save={text=>save({type:'import',text,confirmed:true})}/></>}
  {!!p.lines.length&&<button onClick={()=>download()}><FileDown/> Exporter CSV</button>}{p.lines.some(l=>l.assembly==='jlc')&&<button onClick={()=>download(true)}>Exporter BOM JLCPCB</button>}</div>
  {editable(p)&&!!p.lines.length&&<div className="tools">
@@ -184,12 +191,12 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
  <div><select className={l.assembly==='jlc'?'selectedMode':''} disabled={!editable(p)} value={l.assembly} onChange={e=>change({mode:e.target.value})}>
  <option value="manuel">Assemblé manuellement</option><option disabled={!l.compatible} value="jlc">Assemblé par JLCPCB</option><option value="absent">Non monté</option></select>
  <label><input disabled={!editable(p)} type="checkbox" checked={!!l.compatible} onChange={e=>change({compatible:e.target.checked,mode:e.target.checked?l.assembly:'manuel'})}/> Compatibilité confirmée</label></div>
- <div><small>Prix unitaire · {l.currency}</small><Price key={String(l.price)+l.manual_price} value={l.price} qty={l.assembly==='absent'?0:l.qty} currency={l.currency} disabled={!editable(p)} save={price=>save({type:'price',line:l.id,price})}/>
+ <div><small>Prix unitaire · {l.currency}</small><Price key={String(l.price)+l.manual_price} value={l.price} qty={l.assembly==='absent'?0:l.qty} currency={l.currency} disabled={!editable(p)} preview={price=>setDraft(price==null?undefined:{line:l,price})} save={price=>save({type:'price',line:l.id,price})}/>
  {!!l.manual_price&&!!part&&editable(p)&&<button onClick={()=>save({type:'price',line:l.id,price:''})}>Prix inventaire</button>}</div>
  {editable(p)&&<div className="icons"><button aria-label="Modifier la ligne" onClick={()=>modal('line',l)}><Pencil/></button><button aria-label="Retirer la ligne" onClick={()=>modal('drop',l)}><Trash2/></button></div>}</div>})}
  {!p.lines.length&&<p>Ajoutez des composants depuis le stock ou le catalogue. Le stock reste inchangé.</p>}
  {!p.archived&&!!p.lines.length&&<div className="tools">{p.batch?btn('undo','Annuler l’assemblage'):<>{!p.active&&p.lines.some(l=>l.assembly==='manuel')&&btn('assemble','Assembler',true)}</>}</div>}</section>
- <Expenses key={p.id} p={p} save={save}/>
+ {report&&<Expenses key={p.id} p={p} save={save} report={report}/>}
  <section><h2>Mouvements du projet</h2>{p.movements.map(m=><div key={m.id} className="row">{m.name} · {m.reason} · {m.created_at} UTC<b>{m.delta}</b></div>)}{!p.movements.length&&<p>Aucun mouvement de stock pour ce projet.</p>}</section></>}
 
  {mode&&<dialog className={mode==='stock'?'partDialog':''} ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={e=>{e.preventDefault();if(!busy)modal('')}}>

@@ -41,10 +41,24 @@ export function exportBom(lines){
  return '\uFEFF'+columns.join(';')+'\r\n'+lines.map(l=>[l.label,l.code||l.lcsc,l.mpn,l.qty,l.price==null?'':l.price/1e6,l.currency,l.designators,l.component_value,l.footprint].map(cell).join(';')).join('\r\n')
 }
 function lines(db,id){
- return db.prepare(`SELECT b.*,a.qty stock,coalesce((SELECT -sum(delta) FROM movement WHERE project_id=b.project_id AND part_id=b.part_id),0) consumed,coalesce(nullif(p.mpn,''),b.reference) mpn,p.lcsc,p.name,coalesce(a.qty-a.held,0) free,
-  l.box,l.drawer,l.slot FROM bom b LEFT JOIN part p ON p.id=b.part_id
+ return db.prepare(`SELECT b.*,p.unit_micros inventoryPrice,p.currency inventoryCurrency,o.payload offer,pr.archived,pr.batch,a.qty stock,coalesce((SELECT -sum(delta) FROM movement WHERE project_id=b.project_id AND part_id=b.part_id),0) consumed,coalesce(nullif(p.mpn,''),b.reference) mpn,p.lcsc,p.name,coalesce(a.qty-a.held,0) free,
+  l.box,l.drawer,l.slot FROM bom b JOIN project pr ON pr.id=b.project_id LEFT JOIN offer o ON o.code=b.code LEFT JOIN part p ON p.id=b.part_id
   LEFT JOIN available a ON a.id=p.id LEFT JOIN primary_bin x ON x.part_id=p.id
-  LEFT JOIN location l ON l.id=x.location_id WHERE b.project_id=? ORDER BY b.id`).all(id).map(l=>({...l,missing:l.assembly!=='manuel'?0:Math.max(0,l.qty-l.reserved-l.free)}))
+  LEFT JOIN location l ON l.id=x.location_id WHERE b.project_id=? ORDER BY b.id`).all(id).map(({inventoryPrice,inventoryCurrency,offer,archived,batch,...l})=>{
+   if(!archived&&!batch&&!l.manual_price){
+    if(inventoryPrice!=null){l.price=inventoryPrice;l.currency=inventoryCurrency}
+    else if(l.price==null&&offer){
+     const source=JSON.parse(offer)
+     l.price=quote(source,l.qty)
+     if(l.price!=null)l.currency=source.currency
+    }
+   }
+   return {...l,missing:l.assembly!=='manuel'?0:Math.max(0,l.qty-l.reserved-l.free)}
+  })
+}
+function freezePrices(db,rows){
+ const update=db.prepare('UPDATE bom SET price=?,currency=? WHERE id=? AND manual_price=0')
+ for(const l of rows)update.run(l.price,l.currency,l.id)
 }
 function taskSummary(db,p){
  const tasks=db.prepare('SELECT * FROM task WHERE project_id=? ORDER BY position,id').all(p.id)
@@ -117,6 +131,7 @@ export function projectAction(db,a){
    run("UPDATE bom SET reserved=qty WHERE assembly='manuel' AND project_id=?",id)
    run("UPDATE project SET active=1,status='En cours',revision=revision+1 WHERE id=?",id)
   }else{
+   freezePrices(db,lines(db,id))
    const batch=projectLines.length?randomUUID():null
    for(const l of projectLines){const available=one('SELECT qty-held free FROM available WHERE id=?',l.part_id);check(available&&available.free+l.reserved>=l.qty,'Stock disponible insuffisant ou référence à associer');run('UPDATE bom SET reserved=0 WHERE id=?',l.id);journal(l.part_id,one('SELECT location_id FROM primary_bin WHERE part_id=?',l.part_id).location_id,-l.qty,'Projet terminé',batch+':'+l.id)}
    run("UPDATE project SET active=0,status='Terminé',archived=1,batch=?,completed_at=CURRENT_TIMESTAMP,revision=revision+1 WHERE id=?",batch,id)
@@ -128,6 +143,7 @@ export function projectAction(db,a){
  const held=list.some(l=>l.reserved)
  if(a.type==='archive'){
   check(a.confirmed===true&&!p.active)
+  if(!p.archived)freezePrices(db,list)
   run('UPDATE bom SET reserved=0 WHERE project_id=?',id)
   run('UPDATE project SET archived=1-archived WHERE id=?',id)
   return id
@@ -176,6 +192,7 @@ export function projectAction(db,a){
  }
  check(!p.batch,'Assemblage déjà effectué')
  if(['reserve','release','assemble'].includes(a.type)){
+  if(a.type==='assemble')freezePrices(db,list)
   check(!(a.type==='assemble'&&p.active),'Utilisez Terminer le projet actif')
   check(a.confirmed===true&&list.some(l=>l.assembly==='manuel'),'Confirmation requise ou BOM vide')
   if(a.type==='release'){

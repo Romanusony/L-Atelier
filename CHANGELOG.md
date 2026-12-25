@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.1.2 · Prix du projet
+
+Total actualisé pendant la saisie, prix de catalogue et couverture partielle des composants par les factures JLCPCB.
+
 ## 1.1.1 · Illustrations
 
 Anneaux visibles sans tolérance connue et connecteurs JST adaptés à la série et au nombre de contacts.
