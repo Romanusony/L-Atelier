@@ -150,3 +150,4 @@
 - Recette 1.2.1 · 50 tests réussis, build validé et scénario Electron réussi avec rendu logiciel après une erreur de capture GPU. Contrôle visuel sur deux projets fictifs.
 - Version locale 1.2.1 non signée, non publiée. Parcours Electron sur archive, contrôle de l’installateur, migration et persistance validés. SHA-256 3011B0A6C75479E6FF0690CE96255C14740657CA82C010D6DF917719165F64F0
 - Publication 1.2.1 demandée sur GitHub. Dépôt public vérifié, 50 tests réussis et archive contrôlée.
+- Version 1.2.1 publiée sur https://github.com/Romanusony/L-Atelier/releases/tag/v1.2.1. Tag au commit bb283e3 et dernière version stable confirmés. Tailles et SHA-256 des trois fichiers vérifiés avant et après publication.
