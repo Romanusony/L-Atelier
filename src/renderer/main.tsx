@@ -1,3 +1,4 @@
+import {Legend} from './ComponentPreview'
 import {Home,StoragePage,SearchAll,SettingsPanel,type Widget} from './Register'
 import {addAction} from './Quick'
 import {Tools} from './Tools'
@@ -145,7 +146,7 @@ function App(){
  <InventoryTools {...props}/>{invalid&&<p role="alert">{invalid}</p>}
  <div className="grid inventory"><PartList key={JSON.stringify(filters)+view} {...props}/>
  {current&&<section className="detail partDetail" key={current.id}><div className="illustration"><img src={partImage(current,data.categories)} alt={current.name}/></div>
- <h2>{current.name}</h2><p>{canonical(current.category)} · {mountings[current.mounting]}</p>
+ <h2>{current.name}</h2><Legend part={current}/><p>{canonical(current.category)} · {mountings[current.mounting]}</p>
  <div className="row">Emplacement<b>{place(current)}</b></div>
  <div className="row">Stock personnel<b>{current.qty} pièces</b></div>
  <div className="row">Disponible<b>{current.qty-current.held}</b></div>

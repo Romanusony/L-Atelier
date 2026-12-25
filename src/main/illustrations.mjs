@@ -1,3 +1,4 @@
+import {connector,connectorDrawing} from './connectors.mjs'
 import {encodeBands} from './calculators.mjs'
 import {standard,canonical} from './components.mjs'
 
@@ -20,6 +21,20 @@ export function bands(part){
  try{return encodeBands(a['Valeur (Ω)']||part.value||part.si,tolerance||20,count|| (ppm?6:tolerance===20?3:0),ppm)}
  catch{return []}
 }
+export function visibleBands(part){
+ const a=part.attributes||{}
+ const value=a['Valeur (Ω)']||part.value||part.si||part.name?.replace(/^r[ée]sistance\s+/i,'')
+ if(part.mounting==='smd')return []
+ const full=bands({...part,value})
+ if(full.length||a.Tolérance?.trim()||a['Coefficient (ppm/K)'])return full
+ // Seuls les chiffres et le multiplicateur sont connus. Ne pas attribuer une tolérance.
+ try{
+  const count=Number(a.Bandes||0)
+  if(![0,4,5].includes(count))return []
+  const digits=encodeBands(value,5,count).slice(0,-1)
+  return [...digits,'?']
+ }catch{return []}
+}
 function drawing(i,smd,part){
  const a=part.attributes||{}
  const led=(a.Couleur||part.name?.replace(/^LED\s+/i,'')||'').toLowerCase().split(' ')[0].replace(/^blanche$/,'blanc').replace(/^(bleu|vert|violet)(te|e)$/,'$1')
@@ -37,8 +52,13 @@ function drawing(i,smd,part){
  switch(i){
  case 0:{
   if(smd)return pad+body(ink,48)+(/^[A-Za-z0-9]{1,5}$/.test(mark||'')?'<text x="48" y="41" text-anchor="middle" fill="white" font-size="14">'+mark+'</text>':'')
-  const code=bands(part)
-  return axial+rect(12,21,72,30,'#e6c691',10)+code.map((c,j)=>rect(20+j*(code.length===6?9:11)+(j>=code.length-(code.length===6?2:1)&&code.length>3?6:0),21,6,30,paint[c],1)).join('')
+  const code=visibleBands(part)
+  const base=axial+rect(9,19,78,34,'#ebcc97',10)
+  const gap=code.length===6?9:code.length===5?11:14
+  return base+code.map((c,j)=>{
+   const x=17+j*gap+(j>=code.length-(code.length===6?2:1)&&code.length>3?7:0)
+   return c==='?'?'<text x="'+(x+4)+'" y="43" text-anchor="middle" font-size="21" font-weight="bold" fill="#534638">?</text>':rect(x,19,8,34,paint[c],1)
+  }).join('')
  }
  case 1:return (smd?pad+body('#cf9858',42):leads(2)+rect(29,8,38,44,blue,7)+rect(32,8,32,6,metal))+
   (polarized?rect(53,23,10,26,ink)+rect(54,34,8,3,'white'):'')
@@ -52,7 +72,13 @@ function drawing(i,smd,part){
   leads(3)+rect(27,10,42,36,ink,10)+rect(27,31,42,15,'#40535a')
  case 8:return chip(5,smd)
  case 9:return board+dot(48,36,19,metal)+dot(48,36,14,ink)+repeat(3,j=>rect(40,29+j*6,16,2,metal))
- case 10:return repeat(6,j=>rect(15+j*12,8,5,54,gold))+rect(10,26,76,19,ink)
+ case 10:{
+  const jst=connector(part)
+  if(jst)return connectorDrawing(jst,smd||(!part.mounting&&['SH','GH'].includes(jst.series)))
+  const n=Number(a['Nombre de contacts'])||6
+  const pins=Number.isInteger(n)&&n>0&&n<=40?n:6
+  return repeat(pins,j=>rect(12+(j+.25)*72/pins,8,36/pins,54,gold))+rect(10,26,76,19,ink)
+ }
  case 11:return axial+repeat(7,j=>rect(17+9*j,19,8,34,j%2?'#b86438':'#de8943',4))
  case 12:return leads(2)+body(ink)+rect(28,18,40,14,metal)+rect(36,7,24,16,red,5)
  case 13:return board+rect(18,21,30,30,ink)+dot(67,36,13,gold)+dot(67,36,7,ink)

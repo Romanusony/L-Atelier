@@ -1,3 +1,11 @@
+# L’Atelier 1.1.1 · Illustrations des composants
+
+Installateur Windows x64 · Atelier-1.1.1-x64.exe
+
+Les résistances traversantes affichent leurs anneaux de valeur même si la tolérance est inconnue. Un point d’interrogation marque la donnée manquante. Les résistances CMS gardent leur marquage.
+
+Les connecteurs JST XH, PH, SH, GH, VH et RCY disposent de dessins selon la série, le nombre de contacts et le genre. Choisissez la série depuis l’ajout rapide ou la fiche. Les références courantes et certaines empreintes KiCad sont reconnues directement. Les dessins sont schématiques et ne remplacent pas un plan coté.
+
 # L’Atelier 1.1.0 · Registre
 
 Installateur Windows x64 · Atelier-1.1.0-x64.exe

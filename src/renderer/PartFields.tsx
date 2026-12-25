@@ -1,3 +1,5 @@
+import {Series,Legend} from './ComponentPreview'
+import {pitches} from '../main/connectors.mjs'
 import {Measure,primary,withUnit} from './Quick'
 import {useState,type FormEvent} from 'react'
 import {Camera,X} from 'lucide-react'
@@ -68,6 +70,8 @@ export function PartFields({data,part,offer}:{data:Data,part?:Part,offer?:Offer}
  const [category,choose]=useState(canonical(initial?.category||'Autres'))
  const [mounting,mount]=useState(part?.mounting??'')
  const [attrs,update]=useState(part?.attributes??{})
+ const [identity,describe]=useState({name:initial?.name,mpn:initial?.mpn,footprint:initial?.footprint})
+ const preview={...identity,category,mounting,attributes:attrs}
  const f=formFields(category)
  const categories=data.categories.some(c=>c.name===category)?data.categories:[...data.categories,{name:category,image:'',custom:true}]
  const lost=Object.keys(part?.attributes??{}).filter(k=>!f.extra.includes(k))
@@ -79,22 +83,25 @@ export function PartFields({data,part,offer}:{data:Data,part?:Part,offer?:Offer}
  <datalist id="Bandes">{[3,4,5,6].map(n=><option key={n}>{n}</option>)}</datalist>
  <datalist id="Tolérance">{['0,05','0,1','0,25','0,5','1','2','5','10','20'].map(n=><option key={n}>{n} %</option>)}</datalist>
  <datalist id="Couleur">{['Bleue','Rouge','Verte','Jaune','Orange','Blanche','Violette','RGB'].map(n=><option key={n}>{n}</option>)}</datalist>
+ {['Résistances','Connecteurs'].includes(category)&&<div className="partPreview"><img alt="Dessin du composant" src={partImage(preview)}/><Legend part={preview}/></div>}
+ <datalist id="Genre"><option>Mâle</option><option>Femelle</option></datalist>
  <div className="fields">
+ {category==='Connecteurs'&&<Series value={attrs['Série JST']||''} choose={s=>update({...attrs,'Série JST':s,Pas:s?pitches[s]+' mm':attrs.Pas||''})}/>}
  {primary[category]&&<Measure key={category} category={category} change={v=>update({...attrs,[primary[category][0]]:v})} initial={attrs[primary[category][0]]||initial?.value||''}/>}
- <label>{f.name} (facultatif)<input name="name" maxLength={150} defaultValue={part?.auto_name?'':initial?.name} placeholder={part?.auto_name?part.name:'Généré automatiquement'}/></label>
- <label>{f.mpn}<input name="mpn" maxLength={150} defaultValue={initial?.mpn??''}/></label>
+ <label>{f.name} (facultatif)<input name="name" onChange={e=>describe({...identity,name:e.target.value})} maxLength={150} defaultValue={part?.auto_name?'':initial?.name} placeholder={part?.auto_name?part.name:'Généré automatiquement'}/></label>
+ <label>{f.mpn}<input name="mpn" onChange={e=>describe({...identity,mpn:e.target.value})} maxLength={150} defaultValue={initial?.mpn??''}/></label>
  <label>Type de montage<select value={mounting} name="mounting" onChange={e=>mount(e.target.value)}>{Object.entries(mountings).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
  {part?<label>Stock actuel<input readOnly value={part.qty} title="Utilisez Ajuster le stock pour le modifier"/></label>:
  <label>Quantité initiale<input name="qty" type="number" defaultValue="0" min="0" max="1000000000"/></label>}
  <label>Fabricant<input name="maker" defaultValue={initial?.maker??''} maxLength={150}/></label>
- <label>Boîtier<input name="footprint" defaultValue={initial?.footprint??''} maxLength={150}/></label>
+ <label>Boîtier<input name="footprint" onChange={e=>describe({...identity,footprint:e.target.value})} defaultValue={initial?.footprint??''} maxLength={150}/></label>
  {category==='Stripboard'&&<small className="wide">Plaque de prototypage à souder · Dimensions facultatives en millimètres.</small>}
- {f.extra.filter(k=>k!==primary[category]?.[0]).map(k=><label key={k}>{k}<input list={k} name={'attr:'+k} value={attrs[k]??''} onChange={e=>update({...attrs,[k]:e.target.value})} maxLength={150}
+ {f.extra.filter(k=>k!=='Série JST'&&k!==primary[category]?.[0]).map(k=><label key={k}>{k}<input list={k} name={'attr:'+k} value={attrs[k]??''} onChange={e=>update({...attrs,[k]:e.target.value})} maxLength={150}
  inputMode={k.endsWith('(mm)')?'decimal':undefined} placeholder={k==='Type de pistes'?'Bandes de cuivre, pastilles isolées…':undefined}/></label>)}
  </div>
  {!!lost.length&&<p className="alert">Ce changement supprimera les caractéristiques suivantes à la confirmation – {lost.join(', ')}.</p>}
  <Storage data={data} part={part}/>
- <Photo field="photo" initial={part?.photo} fallback={partImage({category,mounting,attributes:attrs},categories)}/>
+ <Photo field="photo" initial={part?.photo} fallback={partImage(preview,categories)}/>
  <label>Notes<textarea name="notes" maxLength={2000} defaultValue={part?.notes}/></label>
  <details open={!!part}><summary>Référence LCSC, seuil, valeur et caractéristiques · Prix</summary>
  <div className="fields">

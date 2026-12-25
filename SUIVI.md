@@ -109,3 +109,13 @@
 - Distribution locale · release/v1.1.0/Atelier-1.1.0-x64.exe, 124 599 455 octets, SHA-256 b4c9d8ae5d6571a1644e43cacd191491d0ca0c5064460efed225f0b786d69669. Version Windows et manifeste vérifiés. Installateur non signé, installation NSIS native non exécutée. Le lecteur PDF externe a été simulé. Visibilité PUBLIC confirmée, aucun envoi ni tag. Diff et fichiers à inclure vérifiés avant commit local.
 
 - Publication publique 1.1.0 autorisée explicitement après confirmation de la visibilité. Les 42 tests passent. Commit 68a138f sur main et tag v1.1.0 vérifiés. GitHub confirme la dernière version stable https://github.com/Romanusony/L-Atelier/releases/tag/v1.1.0. Tailles et SHA-256 de l’installateur non signé, du blockmap et de latest.yml identiques aux fichiers locaux avant et après publication.
+
+- Correctif illustrations · Diagnostic des résistances sans tolérance et du pictogramme fixe à six broches. Affichage du multiplicateur et des chiffres connus avec un point d’interrogation pour la tolérance manquante. Reconnaissance et dessin local de six séries JST.
+
+- Version locale 1.1.1 · Sélecteurs JST, contacts et genre dans la saisie rapide et la fiche détaillée. Aperçu et légende dans les projets et l’inventaire. Aucun changement de schéma ni réécriture des fiches existantes.
+
+- Tests ajoutés pour les valeurs sans tolérance, les références JST et la modification des contacts. Correction des types de brouillon React avant la recette Electron.
+
+- Recette 1.1.1 · Correction des repères 1x04 suivis d’un séparateur KiCad. 45 tests et parcours Registre réussis. Vérification visuelle Electron sur quatre résistances et huit connecteurs fictifs. Lancement de la fabrication de l’installateur local.
+- Recette finale 1.1.1 · npm test 45/45, compilation et deux parcours Electron depuis le paquet réussis. Installateur local non signé, extraction, manifeste et migration vérifiés. SHA-256 1ED69C8AC720D5485D2BCE2D6256D477E7DC49BA0092DA15D31B77E841F06036. Aucune publication, installation native ou synchronisation.
+- Préparation de la publication publique 1.1.1 demandée sur le même dépôt. Visibilité PUBLIC confirmée, 45 tests réussis, manifeste local et empreinte de l’installateur vérifiés.

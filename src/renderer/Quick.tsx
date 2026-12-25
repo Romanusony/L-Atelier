@@ -1,3 +1,5 @@
+import {pitches} from '../main/connectors.mjs'
+import {Series,Legend} from './ComponentPreview'
 import {partImage} from '../main/illustrations.mjs'
 import {useState,type FormEvent} from 'react'
 import {canonical,identify,equivalents,place,type Draft} from '../main/components.mjs'
@@ -38,30 +40,36 @@ export function addAction(data:Data,draft:Draft&{qty:number}){
 }
 export function Quick({data,save,full}:{data:Data,save:(a:object)=>Promise<boolean>,full:()=>void}){
  const [category,choose]=useState('Résistances'),[key,reset]=useState(0),[error,fail]=useState('')
- const [preview,draw]=useState('')
+ const [preview,draw]=useState<Draft&{category:string}>()
  const led=category==='LED'
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault()
   const v=Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>
   const attributes=Object.fromEntries(Object.entries(v).filter(([k,s])=>k.startsWith('attr:')&&s.trim()).map(([k,s])=>[k.slice(5),s.trim()]))
+  if(attributes['Série JST'])attributes.Pas=pitches[attributes['Série JST']]+' mm'
   withUnit({...v,category},attributes)
   const loc=data.locations.find(l=>l.id===Number(v.bin))
   const draft={category:canonical(category),mounting:v.mounting,qty:Number(v.qty),attributes,box:loc?.box??'',drawer:loc?.drawer??'',slot:loc?.slot??'',mpn:v.mpn||'',name:v.name||'',footprint:v.footprint}
   try{
    const name=identify(draft).name
    const action=addAction(data,draft)
-   if(await save(action)){reset(key+1);draw('');fail('✓ '+name+' · Stock enregistré')}
+   if(await save(action)){reset(key+1);draw(undefined);fail('✓ '+name+' · Stock enregistré')}
   }catch(e){fail((e as Error).message)}
  }
  return <section className="quick"><h2>Ajout rapide</h2><form key={key+category} onSubmit={submit} onChange={e=>{
  if(e.target instanceof HTMLSelectElement&&!e.target.name)return
  const v=Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>
- draw(partImage({category,mounting:v.mounting,attributes:{Couleur:v['attr:Couleur'],Tolérance:v['attr:Tolérance'],'Valeur (Ω)':(v['attr:Valeur (Ω)']||'')+(v.unitChoice||'')}}))
+ const attributes=Object.fromEntries(Object.entries(v).filter(([k])=>k.startsWith('attr:')).map(([k,t])=>[k.slice(5),t]))
+ withUnit({...v,category},attributes)
+ draw({category,mounting:v.mounting,mpn:v.mpn,name:v.name,footprint:v.footprint,attributes})
  }}>
- {preview&&<img className="mini" src={preview} alt="Aperçu"/>}<label>Type de composant<select value={category} onChange={e=>{choose(e.target.value);draw('');fail('')}}>{data.categories.map(c=><option key={c.name}>{c.name}</option>)}</select></label>
+ {preview&&<div className="partPreview"><img src={partImage(preview)} alt="Aperçu"/><Legend part={preview}/></div>}<label>Type de composant<select value={category} onChange={e=>{choose(e.target.value);draw(undefined);fail('')}}>{data.categories.map(c=><option key={c.name}>{c.name}</option>)}</select></label>
  {primary[category]?<Measure key={category} category={category}/>:led?<div className="fields"><label>Couleur<input name="attr:Couleur" placeholder="Rouge"/></label><label>Diamètre (mm)<input type="number" step="any" min="0.01" name="attr:Diamètre (mm)"/></label></div>:<label>Référence ou modèle<input name="mpn"/></label>}
+ {category==='Connecteurs'&&<><Series/><div className="fields">
+ <label>Contacts<input type="number" min="1" max="40" name="attr:Nombre de contacts"/></label>
+ <label>Genre<select name="attr:Genre"><option value="">Auto</option><option>Mâle</option><option>Femelle</option></select></label></div></>}
  <div className="fields"><label>Quantité<input type="number" name="qty" defaultValue="1" min="0" required/></label>
- {category==='Condensateurs'?<label>Tension max.<input name="attr:Tension maximale" placeholder="16 V"/></label>:primary[category]?<label>Tolérance<input name="attr:Tolérance" placeholder="5 %"/></label>:null}</div>
+ {category==='Condensateurs'?<label>Tension max.<input name="attr:Tension maximale" placeholder="16 V"/></label>:primary[category]?<label>Tolérance<input name="attr:Tolérance" placeholder="Inconnue"/></label>:null}</div>
  <label>Format<select name="mounting"><option value="">Non renseigné</option><option value="tht">Traversant</option><option value="smd">CMS</option></select></label>
  <label>Rangement facultatif<select name="bin"><option value="">Non rangé</option>{data.locations.map(l=><option key={l.id} value={l.id}>{place(l)}</option>)}</select></label>
  <details><summary>Nom et boîtier</summary><label>Nom personnalisé<input name="name"/></label><label>Boîtier<input name="footprint"/></label></details>

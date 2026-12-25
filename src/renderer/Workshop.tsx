@@ -1,3 +1,4 @@
+import {Legend} from './ComponentPreview'
 import {Actions,Expenses,type Finance,type Task} from './Planning'
 import {Price} from './Price'
 import {Csv,decodeFile} from './Csv'
@@ -175,7 +176,7 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
  const change=(a:object)=>save({type:'assembly',lines:[l.id],...a})
  return <div key={l.id} className="bomLine">
  <div>{editable(p)&&<input type="checkbox" aria-label={'Sélectionner '+l.label} checked={checked.includes(l.id)} onChange={e=>mark(e.target.checked?[...checked,l.id]:checked.filter(id=>id!==l.id))}/>}
- {part&&<img className="mini" src={partImage(part,data.categories)}/>}<strong>{l.label}</strong>
+ {part&&<img className="mini" src={partImage(part,data.categories)}/>}<strong>{l.label}</strong>{part&&<Legend part={part}/>}
  <small>{[l.designators,l.code,part?.attributes.Couleur,part?.attributes.Tolérance,part?.attributes['Valeur (Ω)']||part?.value||l.component_value,part?.footprint||l.footprint,place(l)].filter(Boolean).join(' · ')}</small></div>
  <div>Besoin × {l.qty}<small>Stock {l.stock??'—'} · Disponible {l.free}</small>
  <small>Réservé ici {l.reserved} · Consommé {l.consumed}</small>

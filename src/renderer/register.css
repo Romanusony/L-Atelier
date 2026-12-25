@@ -82,3 +82,8 @@ progress,input[type=checkbox]{accent-color:var(--green)}
 .unitPrice input[aria-invalid=true]{border-color:var(--accent)}
 dialog th select{min-width:145px}
 @media(max-width:1100px){.bomLine{grid-template-columns:1fr 1fr 1fr}.bomLine .icons{justify-self:end}}
+
+.partPreview{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--tint);border-radius:14px;margin:12px 0}
+.partPreview img{width:98px;height:68px;object-fit:contain}
+.bandLegend{line-height:1.55;color:var(--ink)}
+tr.partItem img{width:58px;height:44px}

@@ -11,7 +11,7 @@ export const fields={
  'Transistors':['Type','Polarité','Tension maximale','Courant maximal'],
  'Circuits intégrés':['Fonction','Tension d’alimentation','Nombre de broches'],
  'Capteurs':['Grandeur mesurée','Plage de mesure','Interface'],
- 'Connecteurs':['Pas','Nombre de contacts','Genre'],
+ 'Connecteurs':['Série JST','Pas','Nombre de contacts','Genre'],
  'Inductances':['Inductance','Courant maximal','Tolérance'],
  'Boutons et interrupteurs':['Type de contact','Courant maximal','Positions'],
  'Modules électroniques':['Fonction','Alimentation','Interface'],
@@ -70,7 +70,8 @@ export function identify(p,legacy=false){
  }
  const diameter=attrs['Diamètre (mm)']?.trim().replace(/\s*mm$/i,'')
  const led=category==='LED'?[attrs.Couleur?.trim().toLowerCase(),diameter&&diameter+' mm'].filter(Boolean).join(' '):''
- const detail=measure?.label||led||p.mpn?.trim()||p.lcsc?.trim()||(!unit&&raw)
+ const jst=category==='Connecteurs'&&attrs['Série JST']?['JST',attrs['Série JST'],attrs['Nombre de contacts']&&attrs['Nombre de contacts']+' broches',attrs.Genre].filter(Boolean).join(' '):''
+ const detail=measure?.label||led||jst||p.mpn?.trim()||p.lcsc?.trim()||(!unit&&raw)
  const name=p.name?.trim()||(detail&&((title||category)+' '+detail))
  if(!name&&!legacy)throw new RangeError('Indiquez une valeur, une référence, une couleur ou un nom.')
  return {name,si:measure?.value??null,dimension:measure?.unit??null,electrical}

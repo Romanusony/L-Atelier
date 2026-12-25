@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.1.1 · Illustrations
+
+Anneaux visibles sans tolérance connue et connecteurs JST adaptés à la série et au nombre de contacts.
+
 ## 1.1.0 · Registre
 
 Projets modifiables, réservations automatiques, montage JLCPCB, tarifs précis, PDF et illustrations dynamiques. [Notes détaillées](docs/version.md).
