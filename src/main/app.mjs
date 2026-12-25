@@ -1,3 +1,6 @@
+import {selectedBom} from './assembly.mjs'
+import {hints} from './pdf.mjs'
+import {inspect} from './imports.mjs'
 import {adapters,official} from './catalog.mjs'
 import {importInventory,exportInventory} from './inventory-csv.mjs'
 import {importBom,exportBom} from './projects.mjs'
@@ -5,6 +8,7 @@ import {updates} from './updates.mjs'
 import {createHash} from 'node:crypto'
 import {app,protocol,BrowserWindow,ipcMain,dialog,shell} from 'electron'
 import {mkdtemp,writeFile} from 'node:fs/promises'
+import {rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {openStore} from './store.mjs'
@@ -24,7 +28,7 @@ protocol.handle('atelier-photo',request=>{
  const data=photo&&/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(photo)
  return data?new Response(Buffer.from(data[2],'base64'),{headers:{'Content-Type':data[1],'Cache-Control':'no-store'}}):new Response(null,{status:404})
 })
-const win=new BrowserWindow({width:1320,height:875,minWidth:1000,minHeight:700,
+const win=new BrowserWindow({titleBarStyle:'hidden',titleBarOverlay:{color:'#f9f8f2',symbolColor:'#252622',height:32},width:1320,height:875,minWidth:1000,minHeight:700,
   icon:fileURLToPath(new URL('../../dist/atelier.ico',import.meta.url)),
   backgroundColor:'#f6f3eb',autoHideMenuBar:true,
   webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,
@@ -49,8 +53,26 @@ ipcMain.handle('catalog-file',async e=>{
 })
 ipcMain.handle('preview',(e,type,text)=>{
   check(e)
-  try{return {rows:type==='inventory'?importInventory(text):type==='bom'?importBom(text):adapters.csv(text)}}
+  try{if(type==='columns')return inspect(text)
+  return {rows:type==='inventory'?importInventory(text):type==='bom'?importBom(text):adapters.csv(text)}}
   catch(err){return {error:err instanceof RangeError?err.message:'CSV invalide. Vérifiez les guillemets et les colonnes.'}}
+})
+ipcMain.handle('invoice-hints',(e,data)=>{check(e);return hints(data)})
+const temporaryPDFs=[]
+app.on('will-quit',()=>{
+ for(const path of temporaryPDFs){
+  try{rmSync(path,{force:true})}catch{/* Lecteur externe encore ouvert */}
+ }
+})
+ipcMain.handle('open-invoice',async(e,id)=>{
+ check(e)
+ const file=db.attachment(id)
+ if(file?.kind!=='invoice'||createHash('sha256').update(file.data).digest('hex')!==file.sha256)throw Error('Document indisponible')
+ const dir=await mkdtemp(join(app.getPath('temp'),'Atelier-'))
+ const path=join(dir,'facture.pdf')
+ await writeFile(path,file.data,{flag:'wx'})
+ temporaryPDFs.push(path)
+ if(await shell.openPath(path))throw Error('Lecteur PDF indisponible')
 })
 ipcMain.handle('attachment',async(e,id)=>{
  check(e)
@@ -66,7 +88,9 @@ ipcMain.handle('fabrication',async(e,id)=>{
  check(e)
  const result=await dialog.showOpenDialog(win,{properties:['openDirectory','createDirectory']})
  if(result.canceled)return null
- const {files,bom,pcb}=db.fabrication(id)
+ let resultFiles
+ try{resultFiles=db.fabrication(id)}catch(err){return {error:err instanceof RangeError?err.message:'Fabrication impossible'}}
+ const {files,bom,pcb}=resultFiles
  const dir=await mkdtemp(join(result.filePaths[0],'Atelier-PCB-'))
  for(const [i,file] of files.entries()){
   const name=file.name.replace(/[^a-zA-Z0-9._-]/g,'_')
@@ -77,10 +101,10 @@ ipcMain.handle('fabrication',async(e,id)=>{
  return dir
 })
 ipcMain.handle('export-inventory',e=>{check(e);return exportInventory(db.snapshot(true).parts)})
-ipcMain.handle('export-bom',(e,id)=>{
+ipcMain.handle('export-bom',(e,id,jlc)=>{
  check(e)
  const p=db.snapshot(true).projects.find(p=>p.id===id)
- return exportBom(p.lines)
+ return jlc?selectedBom(p.lines):exportBom(p.lines)
 })
 ipcMain.handle('official',(e,url)=>{
  check(e)

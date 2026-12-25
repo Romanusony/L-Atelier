@@ -1,3 +1,4 @@
+import {Csv} from './Csv'
 import {useState} from 'react'
 import {dashboard,globalSearch} from '../main/overview.mjs'
 import {place,type Filters} from '../main/components.mjs'
@@ -68,7 +69,7 @@ export function StoragePage({data,save,navigate,filter}:Panel){
  <label>Nom<input name="name" required maxLength={150}/></label>
  <label>Cases<input type="number" defaultValue="12" min="1" max="1000" name="cells" required/></label><button className="primary">Créer le rangement</button></form></section>
  <div className="tools noPrint"><label>Rechercher<input value={q} onChange={e=>set(e.target.value)}/></label><label>Déplacer une fiche vers une case<select value={moving} onChange={e=>move(Number(e.target.value))}><option value="0">Choisir un composant…</option>{data.parts.map(p=><option key={p.id} value={p.id}>{p.name} · {place(p)}</option>)}</select></label>
- <button onClick={()=>window.print()}>Imprimer les étiquettes</button><button onClick={()=>{navigate(1);filter({location:null})}}>Non rangés</button></div>
+ <button onClick={()=>window.print()}>Imprimer les étiquettes</button></div>
  <div className="cells">{data.locations.filter(l=>place(l).toLowerCase().includes(q.toLowerCase())).map(l=><button key={l.id} onClick={async()=>{
  const p=data.parts.find(r=>r.id===moving)
  if(!p){navigate(1);filter({location:l.id});return}
@@ -82,20 +83,8 @@ export function download(name:string,content:BlobPart){
  setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
 export function SettingsPanel({data,save}:Panel){
- const [error,fail]=useState('')
  return <section><h2>Affichage et inventaire</h2><div className="tools">
  <label>Thème<select value={data.preferences.theme||'light'} onChange={e=>save({type:'preference',key:'theme',value:e.target.value})}><option value="light">Clair</option><option value="dark">Sombre</option></select></label>
  <button onClick={async()=>download('inventaire.csv',await window.atelier.exportInventory())}>Exporter le stock CSV</button>
- <label className="file">Importer un inventaire CSV<input type="file" accept=".csv" onChange={async e=>{
- const file=e.target.files?.[0];e.target.value=''
- if(!file)return
- try{
- if(file.size>2e6)throw Error('Fichier limité à 2 Mo')
- const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
- const result=await window.atelier.preview('inventory',text)
- if(result.error)throw Error(result.error)
- if(confirm('Ajouter '+result.rows.length+' fiches distinctes ?\n'+result.rows.slice(0,4).map(r=>r.name).join('\n')))await save({type:'inventory-import',text,confirmed:true})
- fail('')
- }catch(e){fail((e as Error).message)}
- }}/></label></div><p>Colonnes minimales suggérées · categorie, valeur, quantite. Import limité à 5 000 lignes par fichier. Utilisez la sauvegarde pour les photos, les projets et le journal.</p>{error&&<p role="alert">{error}</p>}</section>
+ <Csv type="inventory" label="Importer un inventaire CSV" save={text=>save({type:"inventory-import",text,confirmed:true})}/></div><p>Colonnes minimales suggérées · categorie, valeur, quantite. Import limité à 5 000 lignes par fichier. Utilisez la sauvegarde pour les photos, les projets et le journal.</p></section>
 }

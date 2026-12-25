@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.1.0 · Registre
+
+Projets modifiables, réservations automatiques, montage JLCPCB, tarifs précis, PDF et illustrations dynamiques. [Notes détaillées](docs/version.md).
+
 ## 1.0.0 · Registre · 24 décembre 2026
 
 Version Windows préparée localement. Aucune diffusion.

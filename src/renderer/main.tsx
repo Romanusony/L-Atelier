@@ -20,11 +20,13 @@ export type Part={auto_name:number,si:number|null,dimension:import('../main/unit
 type Removed=Pick<Part,'id'|'name'|'qty'|'box'|'drawer'|'slot'>
 export type Data={preferences:{view?:string,widgets?:Widget[],theme?:string},storage:{id:number,name:string,kind:string,cells:number}[],categories:Category[],locations:Location[],offers:Offer[],projects:Project[],demo:boolean,parts:Part[],trash:Removed[],history:{id:number,name:string,delta:number,reason:string,created_at:string}[]}
 declare global { interface Window {atelier:{
+ hints(data:string):Promise<{amount?:number,currency?:string,issued?:string}>
+ openInvoice(id:number):Promise<void>
  preview(type:string,text:string):Promise<{rows:Offer[],error?:string}>
  exportInventory():Promise<string>
  attachment(id:number):Promise<string|null>
- fabrication(id:number):Promise<string|null>
- exportBom(id:number):Promise<string>
+ fabrication(id:number):Promise<string|null|{error:string}>
+ exportBom(id:number,jlc?:boolean):Promise<string>
  catalogFile():Promise<Offer[]|null>
  official(link:string):Promise<void>
  update(action:string,confirmed?:boolean):Promise<Update>
@@ -74,7 +76,7 @@ function App(){
   }catch{fail('Vérifiez les données locales avant de réessayer.');return false}finally{lock(false)}
  }
  const panel={data,save:commit,navigate,filter}
- const props={data,list,current,select,open:(name:string)=>{fail('');open(name)},filters,filter,alerts:alerts||!!filters.low,toggle:(v:boolean)=>{filter({...filters,low:undefined});toggle(v)},view,switchView:(v:string)=>{select(current?.id??0);commit({type:'preference',key:'view',value:v})}}
+ const props={save:commit,data,list,current,select,open:(name:string)=>{fail('');open(name)},filters,filter,alerts:alerts||!!filters.low,toggle:(v:boolean)=>{filter({...filters,low:undefined});toggle(v)},view,switchView:(v:string)=>{select(current?.id??0);commit({type:'preference',key:'view',value:v})}}
  async function saveCategory(action:object){
   lock(true);fail('')
   try{
@@ -129,9 +131,9 @@ function App(){
  {(page===3||page===4)&&<Workshop key={page+'-'+selected} initial={selected} data={data} catalog={page===4} refresh={set} navigate={navigate}/>}
  {error&&!modal&&<p role="alert">{error}</p>}
  {page===0&&<><Home {...panel} props={props} full={()=>open('add')}/><details className="more"><summary>Répartition, alertes et mouvements récents</summary>
- <div className="stats">{[PackageOpen,Cpu,MapPin,TriangleAlert].map((Icon,j)=><button key={j} onClick={()=>{navigate(1);toggle(j===3)}}>
- <span><Icon/>{['Pièces en stock','Références','Emplacements','Stocks faibles'][j]}</span>
- <strong>{[total,parts.length,new Set(parts.map(p=>p.location).filter(Boolean)).size,warnings.length][j].toLocaleString('fr-FR')}</strong></button>)}</div>
+ <div className="stats">{[PackageOpen,Cpu,TriangleAlert].map((Icon,j)=><button key={j} onClick={()=>{navigate(1);toggle(j===2)}}>
+ <span><Icon/>{['Pièces en stock','Références','Stocks faibles'][j]}</span>
+ <strong>{[total,parts.length,warnings.length][j].toLocaleString('fr-FR')}</strong></button>)}</div>
  <div className="grid"><div><section><h2>Stock par catégorie</h2>
  {Array.from(categories).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([c,n])=><div className="meter" key={c}><span>{c}<b>{n}</b></span><progress max={Math.max(1,total)} value={n}/></div>)}
  {!parts.length&&<p>Ajoutez votre première référence pour commencer.</p>}</section>
@@ -150,16 +152,12 @@ function App(){
  <div className="row">Seuil d’alerte<b>{current.threshold}</b></div>
  <div className="row">Réservé aux projets<b>{current.held} pièces</b></div>
  <button className="primary" onClick={()=>open('move')}><SlidersHorizontal/> Ajuster le stock</button>
- <details><summary>Réserver pour un projet</summary>
+ <details><summary>Ajouter à un projet</summary>
  {data.projects.filter(p=>!p.archived&&!p.batch).map(p=><button key={p.id} onClick={async()=>{
  const line=p.lines.find(l=>l.part_id===current.id)
- if(!line){
- const qty=prompt('Quantité à inscrire dans la nomenclature de '+p.name,'1')
- if(!qty||!await commit({type:'line',id:p.id,revision:p.revision,part:current.id,qty}))return
- }
- const release=!!line?.reserved
- if(confirm((release?'Libérer':'Réserver')+' toute la nomenclature de '+p.name+' ?'))await commit({type:release?'release':'reserve',confirmed:true,id:p.id,revision:p.revision+(line?0:1)})
- }}>{p.name} · {p.lines.some(l=>l.part_id===current.id&&l.reserved)?'Libérer':'Réserver'}</button>)}
+ const qty=prompt('Quantité à inscrire dans la nomenclature de '+p.name,String(line?.qty??1))
+ if(qty)await commit({type:'line',id:p.id,revision:p.revision,part:current.id,line:line?.id,qty,price:line?.manual_price&&line.price!=null?String(line.price/1e6):'',currency:line?.currency})
+ }}>{p.name} · {p.lines.find(l=>l.part_id===current.id)?.qty??'Ajouter'}</button>)}
  <button onClick={()=>navigate(3)}>Gérer les projets</button></details>
  <button className="editPart" onClick={()=>{fail('');open('edit')}}><Pencil/> Modifier la fiche</button>
  {Object.entries(current.attributes).map(([k,v])=><div className="row" key={k}>{k}<b>{v}</b></div>)}
@@ -179,7 +177,7 @@ function App(){
  </>:modal==='remove'?<>
  <h2>Supprimer cette fiche ?</h2>
  <strong>{current.name} · {place(current)}</strong>
- <p>La fiche et son stock ({current.qty} unités) quitteront l’inventaire. Vous pourrez les restaurer depuis la corbeille. Le journal sera conservé.</p>{current.held>0&&<p role="alert">Libérez les réservations avant suppression.</p>}
+ <p>La fiche et son stock ({current.qty} unités) quitteront l’inventaire. Vous pourrez les restaurer depuis la corbeille. Le journal sera conservé.</p>{current.held>0&&<p role="alert">Retirez ce composant des projets qui le réservent avant suppression.</p>}
  <div className="actions"><button disabled={busy} onClick={()=>open('')}>Annuler</button>
  <button className="primary" disabled={busy||current.held>0} onClick={()=>recycle(current,'remove')}><Trash2/> Supprimer</button></div>
  </>:<form onSubmit={save}><h2>{modal==='add'?'Nouvelle référence':modal==='edit'?'Modifier la fiche':current.name}<button type="button" aria-label="Fermer" disabled={busy} onClick={()=>{open('');fail('')}}><X/></button></h2>

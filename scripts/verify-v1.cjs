@@ -56,7 +56,7 @@ function snapshot(path,version,previous){
 }
 async function main(){
  console.log(root)
- const old=extract('0.0.4'),next=extract('1.0.0')
+ const old=extract('0.0.4'),next=extract(require('../package.json').version)
  const db=(await old('store')).openStore(file)
  const add=a=>db.change(a)
  try{
@@ -80,9 +80,9 @@ async function main(){
    const {parts}=migrated.snapshot()
    assert.deepEqual(parts.map(p=>[p.si,p.qty,p.held]),[[null,0,0],[1e-7,20,0],[4700,50,6]])
   }finally{migrated.close()}
-  assert.deepEqual(snapshot(file,7,before),before)
+  assert.deepEqual(snapshot(file,8,before),before)
  }
- const copies=fs.readdirSync(profile).filter(n=>n.includes('avant-v7'))
+ const copies=fs.readdirSync(profile).filter(n=>n.includes('avant-v8'))
  assert.equal(copies.length,1)
  assert.deepEqual(snapshot(join(profile,copies[0]),6),before)
  console.log('Migration, sauvegarde et réouverture',Object.keys(before).length,'tables',Object.values(before).flat().length,'lignes conservées')

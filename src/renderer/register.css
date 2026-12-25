@@ -11,7 +11,7 @@ h1,h2,.metric strong{font-family:Georgia,serif;font-weight:400}
 h1{font-size:37px}.heading{margin:22px 0}
 h2{font-size:22px}
 p,small{color:var(--muted)}
-main section,button,input,textarea,select,dialog,.switch,.filters label,.filters button,.gallery .partItem,.stats button,.file,.unplaced{border-radius:2px}
+main section,button,input,textarea,select,dialog,.switch,.filters label,.filters button,.gallery .partItem,.stats button,.file,.unplaced{border-radius:11px}
 button:hover,button[aria-pressed=true],.gallery .partItem:hover,.gallery .partItem[aria-pressed=true],nav button.active,nav button:hover,.file:hover,.file:focus-within,.filters button[aria-pressed=true]{color:var(--green);background:var(--tint)}
 button.primary,.switch button[aria-pressed=true],[role=status]{background:var(--accent);color:white}
 button.primary:hover{background:#883320;color:white}
@@ -61,3 +61,24 @@ em{display:block;color:var(--green);font:600 18px "Segoe UI";white-space:nowrap}
 @media(max-width:1330px){nav span{display:none}nav button{padding:9px 6px}nav{justify-content:space-between}.register{gap:16px}td,th{padding-inline:5px}}
 @media(max-width:1170px){nav button svg{display:none}.register{grid-template-columns:minmax(0,1fr) 288px}.metrics{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:20px}.metric{flex:1;padding-block:6px}.metric strong{font-size:28px}h1{font-size:30px}}
 @media print{header,.heading,.noPrint,.toast{display:none}.cells button{break-inside:avoid;color:black;background:white;border:1px dashed black}.cells small{color:black}}
+
+header{background:var(--bg);padding-top:32px;-webkit-app-region:drag}
+nav{min-height:60px;padding-top:0}
+nav button,nav span{-webkit-app-region:no-drag;background:var(--bg)}
+main section,dialog,.gallery .partItem,.stats button,.cells button,.partDetail .illustration,.binGroup h2{border-radius:18px}
+dialog{padding:24px;box-shadow:0 20px 72px #21170d30}
+button,.file,input,select{transition:background-color .15s,border-color .15s}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+progress,input[type=checkbox]{accent-color:var(--green)}
+.recognized,fieldset,.task,.subtask{border-radius:12px}
+.task,fieldset{padding:16px;border:1px solid var(--line);margin:12px 0}
+.subtask{margin:12px 0 12px 24px;padding:12px;background:var(--bg)}
+.task .tools{margin:6px 0;gap:8px}.task select{width:auto;max-width:230px}.task form input,form.tools>input{flex:1;min-width:160px}.task .taskTitle{flex:1;min-width:145px;font-weight:600}
+.task .tools[draggable=true]{cursor:grab}.task textarea{resize:vertical;width:100%}
+.mini{width:64px;height:48px;object-fit:contain;vertical-align:middle}
+.bomLine{display:grid;grid-template-columns:minmax(150px,1fr) 190px 220px 128px 90px;align-items:center;gap:14px;padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.bomLine label{display:block;font-size:13px;margin-top:8px}.selectedMode{background:var(--tint);color:var(--green)}
+.unitPrice input{width:95px;padding:8px;font-variant-numeric:tabular-nums}.unitPrice small{white-space:nowrap}
+.unitPrice input[aria-invalid=true]{border-color:var(--accent)}
+dialog th select{min-width:145px}
+@media(max-width:1100px){.bomLine{grid-template-columns:1fr 1fr 1fr}.bomLine .icons{justify-self:end}}

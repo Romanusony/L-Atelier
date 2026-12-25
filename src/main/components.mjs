@@ -1,7 +1,7 @@
 import {parseSI,trySI,formatSI} from './units.mjs'
 export const mountings={'':'Non renseigné',tht:'Traversant (THT)',smd:'CMS (SMD)',both:'Les deux',na:'Sans objet'}
 export const fields={
- 'Résistances':['Valeur (Ω)','Tolérance','Puissance'],
+ 'Résistances':['Valeur (Ω)','Tolérance','Puissance','Bandes','Coefficient (ppm/K)','Marquage CMS'],
  'Condensateurs':['Capacité','Tension maximale','Tolérance','Technologie','Polarité'],
  'Microcontrôleurs':['Mémoire','Fréquence'],
  'Devkits / cartes de développement':['Microcontrôleur utilisé','Connexion USB','Tension d’alimentation','Interfaces disponibles'],
@@ -112,6 +112,6 @@ export function inventory(parts,{query='',category,mounting,location,sort,min,ma
    if(a.si==null||b.si==null)return Number(a.si==null)-Number(b.si==null)
    return collator.compare(a.dimension,b.dimension)||direction*(a.si-b.si)
   }
-  return direction*(key==='qty'?a.qty-b.qty:['volts','tol'].includes(key)?field(a)-field(b):collator.compare(field(a),field(b)))||collator.compare(a.name,b.name)
+  return direction*(key==='price'?(a.unit_micros??-1)-(b.unit_micros??-1):key==='qty'?a.qty-b.qty:['volts','tol'].includes(key)?field(a)-field(b):collator.compare(field(a),field(b)))||collator.compare(a.name,b.name)
  })
 }

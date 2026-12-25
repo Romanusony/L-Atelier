@@ -29,8 +29,7 @@ async function scenario(){
  await click('Ajouter une ligne')
  document.querySelector('[name=ref]').selectedIndex=1
  await click('Confirmer')
- await click('Réserver')
- await click('Confirmer')
+ if((await window.atelier.read()).projects[0].lines[0].reserved!==1)throw Error('Réservation automatique absente')
  await click('Assembler')
  await click('Confirmer')
  await click('Annuler l’assemblage')

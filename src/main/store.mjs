@@ -1,3 +1,4 @@
+import {allocate} from './planning.mjs'
 import {categories,categoryAction,resolveBin,extras,transfer} from './parts.mjs'
 import {importInventory} from './inventory-csv.mjs'
 import {locationsFor,identify} from './components.mjs'
@@ -19,7 +20,7 @@ export function openStore(path) {
   const db=new DatabaseSync(path)
   db.exec('PRAGMA foreign_keys=ON; PRAGMA recursive_triggers=ON')
   const version=db.prepare('PRAGMA user_version').get().user_version
-  const latest=7
+  const latest=8
   function saveUnits(id,m){
     db.prepare('UPDATE part SET si=?,dimension=?,electrical=? WHERE id=?').run(m.si,m.dimension,JSON.stringify(m.electrical),id)
   }
@@ -43,6 +44,7 @@ export function openStore(path) {
   db.exec(`CREATE TABLE IF NOT EXISTS primary_bin(
     part_id INTEGER PRIMARY KEY REFERENCES part, location_id INTEGER NOT NULL REFERENCES location
   ) STRICT`)
+  if(version<8)allocate(db)
   function snapshot(lazy=false){
     return {
       ...workspace(db),
@@ -65,6 +67,7 @@ export function openStore(path) {
     db.exec('BEGIN IMMEDIATE')
     try{
       const id=apply(action)
+      if(!['release','preference','task','invoice','costs'].includes(action.type))allocate(db)
       db.exec('COMMIT')
       return id
     }catch(error){db.exec('ROLLBACK');throw error}
@@ -112,6 +115,7 @@ export function openStore(path) {
         }
         db.prepare('INSERT INTO primary_bin VALUES(?,?)').run(id,bin)
         extras(db,id,{...action,category})
+        if(action.price)db.prepare('UPDATE part SET unit_micros=?,currency=? WHERE id=?').run(micros(action.price),currency(action.currency||'EUR'),id)
         saveUnits(id,m)
         delta=number(qty)
         reason='Stock initial'
@@ -136,6 +140,7 @@ export function openStore(path) {
           Number(autoName),field(action.name,true),field(action.category,true),field(action.maker),mpn,lcsc,field(action.footprint),
           number(action.threshold),field(action.value),clean(action.specs,1000),price,currency(action.currency),id)
         extras(db,id,action,old)
+        if(action.price!==undefined||old.currency!==action.currency)db.prepare('UPDATE bom SET price=?,currency=? WHERE part_id=? AND manual_price=0 AND project_id IN (SELECT id FROM project WHERE batch IS NULL AND archived=0)').run(price,action.currency,id)
         saveUnits(id,m)
         if(['box','drawer','slot'].some(k=>Object.hasOwn(action,k))){
           bin=resolveBin(db,action)
@@ -161,6 +166,6 @@ export function openStore(path) {
   }
   return {snapshot,change,
     photo:id=>db.prepare('SELECT photo FROM part WHERE id=?').get(number(id,1))?.photo,
-    attachment:id=>db.prepare('SELECT name,data,sha256 FROM attachment WHERE id=?').get(number(id,1)),
+    attachment:id=>db.prepare('SELECT name,data,sha256,kind FROM attachment WHERE id=?').get(number(id,1)),
     fabrication:id=>fabrication(db,number(id,1)),close:()=>db.close()}
 }

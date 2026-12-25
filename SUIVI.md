@@ -79,3 +79,31 @@
 - Nouvelle exécution de npm test (36/36), test:electron, test:electron -- --v1 --archive, test:persistence et contrôle du manifeste local réussis. Environnement sans Windows Sandbox ni commande Hyper-V disponible. Préparer un contrôle de migration avec les deux installateurs extraits et une impression virtuelle.
 - scripts/verify-v1.cjs ajouté. Exécuter avec .\node_modules\.bin\electron.cmd scripts/verify-v1.cjs. Lecture brute ASAR corrigée via original-fs après le premier essai. Les deux installateurs locaux passent le contrôle SHA-512 et leurs archives extraites correspondent aux dossiers win-unpacked. Base fictive créée avec le code 0.0.4 puis migrée et rouverte avec le code 1.0.0. Comparaison exacte des 22 lignes dans 11 tables, copie 006, intégrité SQLite, clés étrangères, photo, pièce jointe, réservation, valeurs SI et marquage ambigu validés.
 - Impression A4 virtuelle avec le code extrait, 13 étiquettes contrôlées dans le PDF, dont 12 cases numérotées et une case occupée. npm test 36/36 en fin de recette, git diff --check réussi. Installateur non signé confirmé. Installation et mise à niveau NSIS natives non exécutées faute de Windows jetable local. Pas de tirage papier ni de transfert externe.
+
+## Version 1.1.0 · 25 décembre 2026
+
+- Départ propre sur 1.0.0, choix D conservé. gh repo view indique PUBLIC. Aucun envoi autorisé. Migration additive 008, actions ordonnées, factures et allocation du stock disponible.
+
+- Stock et imports · Réservations partielles transactionnelles, libération à la suppression, contrôle ZIP et CSV. Le test de sortie après annulation doit désormais retirer la ligne redevenue réservée avant de vider le stock.
+
+- Facturation · PDF local lié au projet, détection indicative du texte simple et des flux Flate, calcul en millionièmes entiers, postes couverts explicitement exclus. Retrait de la commande de réservation manuelle de la fiche.
+
+- Interface projets · Actions, sous-actions, sélection multiple et prix par ligne intégrés. Aperçus CSV modifiables pour inventaire, projet et fabrication. Séparation des modes manuel, JLCPCB confirmé et non monté.
+
+- Registre · Fenêtre avec commandes Windows superposées, contrôles arrondis. SVG locaux selon les attributs de la LED, de la résistance et du condensateur. Vérification visuelle en cours.
+
+- Contrôles Electron · Parcours Registre et historique, restauration sur disque réussis. Captures vérifiées. Raccourcis Emplacements de la répartition et Non rangés de la page Rangements retirés, filtres préservés. Export dédié BOM et filtrage CPL selon les repères confirmés.
+
+- Tests 1.1 · Six scénarios supplémentaires sur fichiers fictifs et SQLite rouvert. Contrôle du stock multi-projets, des actions, des PDF, des illustrations et des exports de fabrication.
+
+- Recette étendue · Tests Electron de changement de couleur, glisser-déposer, tarif et correction des colonnes. Génération d’un vrai PDF fictif pour la réouverture et contrôle du document remis au lecteur.
+
+- Parcours Registre étendu réussi après correction du sélecteur de test de la deuxième action. Regroupement des repères distincts par composant, modification de quantité des lignes importées sans liaison et contrôle de la reprise du vrai PDF validés.
+
+- Préparation de la version 1.1.0 · Documentation et notes françaises actualisées. 42 tests réussis, build TypeScript et Vite réussi avec les deux avertissements Lucide déjà connus. Construction locale NSIS sans publication.
+
+- Construction · TypeScript a signalé un transtypage du sélecteur d’ajout rapide. Remplacement par un contrôle HTMLSelectElement puis relance des tests et du paquet.
+
+- Recette finale · npm test 42/42. Compilation TypeScript, Vite et NSIS réussie. Les deux parcours Electron passent depuis app.asar. Test de persistance sur deux processus avec sauvegarde, restauration et PDF fictif. Extraction des installateurs 0.0.4 et 1.1.0, comparaison ASAR, migration des 22 lignes dans 11 tables, intégrité, réouverture et impression virtuelle réussies. L’application Windows décompressée ouvre la fenêtre L’Atelier en démo isolée et se ferme normalement avec le code 0.
+
+- Distribution locale · release/v1.1.0/Atelier-1.1.0-x64.exe, 124 599 455 octets, SHA-256 b4c9d8ae5d6571a1644e43cacd191491d0ca0c5064460efed225f0b786d69669. Version Windows et manifeste vérifiés. Installateur non signé, installation NSIS native non exécutée. Le lecteur PDF externe a été simulé. Visibilité PUBLIC confirmée, aucun envoi ni tag. Diff et fichiers à inclure vérifiés avant commit local.

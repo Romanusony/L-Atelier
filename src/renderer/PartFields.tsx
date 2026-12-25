@@ -76,8 +76,11 @@ export function PartFields({data,part,offer}:{data:Data,part?:Part,offer?:Offer}
  <div className="picker" aria-label="Catégorie">{categories.map(c=>
  <button key={c.name} type="button" aria-pressed={category===c.name} onClick={()=>choose(c.name)}>
  <img alt="" src={c.image||illustration(c.name,mounting)}/>{c.name}</button>)}</div>
+ <datalist id="Bandes">{[3,4,5,6].map(n=><option key={n}>{n}</option>)}</datalist>
+ <datalist id="Tolérance">{['0,05','0,1','0,25','0,5','1','2','5','10','20'].map(n=><option key={n}>{n} %</option>)}</datalist>
+ <datalist id="Couleur">{['Bleue','Rouge','Verte','Jaune','Orange','Blanche','Violette','RGB'].map(n=><option key={n}>{n}</option>)}</datalist>
  <div className="fields">
- {primary[category]&&<Measure key={category} category={category} initial={attrs[primary[category][0]]||initial?.value||''}/>}
+ {primary[category]&&<Measure key={category} category={category} change={v=>update({...attrs,[primary[category][0]]:v})} initial={attrs[primary[category][0]]||initial?.value||''}/>}
  <label>{f.name} (facultatif)<input name="name" maxLength={150} defaultValue={part?.auto_name?'':initial?.name} placeholder={part?.auto_name?part.name:'Généré automatiquement'}/></label>
  <label>{f.mpn}<input name="mpn" maxLength={150} defaultValue={initial?.mpn??''}/></label>
  <label>Type de montage<select value={mounting} name="mounting" onChange={e=>mount(e.target.value)}>{Object.entries(mountings).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
@@ -86,21 +89,21 @@ export function PartFields({data,part,offer}:{data:Data,part?:Part,offer?:Offer}
  <label>Fabricant<input name="maker" defaultValue={initial?.maker??''} maxLength={150}/></label>
  <label>Boîtier<input name="footprint" defaultValue={initial?.footprint??''} maxLength={150}/></label>
  {category==='Stripboard'&&<small className="wide">Plaque de prototypage à souder · Dimensions facultatives en millimètres.</small>}
- {f.extra.filter(k=>k!==primary[category]?.[0]).map(k=><label key={k}>{k}<input name={'attr:'+k} value={attrs[k]??''} onChange={e=>update({...attrs,[k]:e.target.value})} maxLength={150}
+ {f.extra.filter(k=>k!==primary[category]?.[0]).map(k=><label key={k}>{k}<input list={k} name={'attr:'+k} value={attrs[k]??''} onChange={e=>update({...attrs,[k]:e.target.value})} maxLength={150}
  inputMode={k.endsWith('(mm)')?'decimal':undefined} placeholder={k==='Type de pistes'?'Bandes de cuivre, pastilles isolées…':undefined}/></label>)}
  </div>
  {!!lost.length&&<p className="alert">Ce changement supprimera les caractéristiques suivantes à la confirmation – {lost.join(', ')}.</p>}
  <Storage data={data} part={part}/>
- <Photo field="photo" initial={part?.photo} fallback={partImage({category,mounting},categories)}/>
+ <Photo field="photo" initial={part?.photo} fallback={partImage({category,mounting,attributes:attrs},categories)}/>
  <label>Notes<textarea name="notes" maxLength={2000} defaultValue={part?.notes}/></label>
- <details open={!!part}><summary>Référence LCSC, seuil, valeur et caractéristiques{part?' · Prix':''}</summary>
+ <details open={!!part}><summary>Référence LCSC, seuil, valeur et caractéristiques · Prix</summary>
  <div className="fields">
  <label>Référence LCSC<input name="lcsc" maxLength={150} defaultValue={initial?.lcsc??''}/></label>
  <label>Seuil d’alerte<input name="threshold" type="number" min="0" max="1000000000" defaultValue={part?.threshold??0}/></label>
  {!primary[category]&&<label>Valeur<input name="value" defaultValue={initial?.value??''} maxLength={150}/></label>}
  <label>Caractéristiques<input name="specs" maxLength={1000} defaultValue={initial?.specs??''}/></label>
- {part&&<><label>Prix unitaire<input name="price" defaultValue={part.unit_micros==null?'':part.unit_micros/1e6}/></label>
- <label>Devise<input name="currency" defaultValue={part.currency} required maxLength={3}/></label></>}
+ <label>Prix unitaire<input name="price" defaultValue={part?.unit_micros==null?'':part.unit_micros/1e6}/></label>
+ <label>Devise<input name="currency" defaultValue={part?.currency||'EUR'} required maxLength={3}/></label>
  </div></details>
  </>
 }

@@ -1,3 +1,4 @@
+import {Price} from './Price'
 import {useState} from 'react'
 import {primary} from './Quick'
 import {displayValue} from '../main/components.mjs'
@@ -6,7 +7,7 @@ import {canonical,mountings,place,type Filters} from '../main/components.mjs'
 import {partImage} from '../main/illustrations.mjs'
 import type {Data,Part} from './main'
 
-type Props={
+type Props={save:(a:object)=>Promise<boolean>,
  data:Data,list:Part[],current?:Part,select:(id:number)=>void,open:(modal:string)=>void,
  filters:Filters,filter:(filters:Filters)=>void,alerts:boolean,toggle:(v:boolean)=>void,
  view:string,switchView:(v:string)=>void
@@ -48,7 +49,7 @@ export function PartList(props:Props){
  const index=Math.min(page,Math.max(0,Math.ceil(list.length/60)-1))
  const rows=list.slice(index*60,index*60+60)
  const columns=[
-  ['alpha','Composant'],['value','Valeur'],['mounting','Format'],['qty','Qté'],['location','Case'],
+  ['alpha','Composant'],['value','Valeur'],['mounting','Format'],['qty','Qté'],...(current?[['price','Prix / total']]:[]),['location','Case'],
   ...(list.some(p=>p.attributes.Tolérance)?[['tol','Tolérance']]:[]),
   ...(list.some(p=>p.attributes['Tension maximale'])?[['volts','Tension']]:[]),['footprint','Boîtier']
  ]
@@ -60,9 +61,10 @@ export function PartList(props:Props){
  <div className="scroll"><table><thead><tr>{visible.map(([k,label])=><th key={k}>{<button onClick={()=>sort(k)}>{label} {(filters.sort??'alpha')===k?'↑':filters.sort==='-'+k?'↓':''}</button>}</th>)}</tr></thead>
  <tbody>{rows.map(p=>{
  const cells:Record<string,React.ReactNode>={
- alpha:<button><img loading="lazy" src={partImage(p,data.categories)} alt=""/><span><strong>{p.name}</strong><small>{p.mpn||p.lcsc||canonical(p.category)}</small></span></button>,
+ alpha:<button><img loading="lazy" src={partImage(p,data.categories)} alt=""/><span><strong>{p.name}</strong><small>{[p.mpn||p.lcsc||canonical(p.category),p.attributes.Couleur].filter(Boolean).join(' · ')}</small></span></button>,
  value:<em>{displayValue(p)||'—'}</em>,mounting:({smd:'CMS',tht:'Traversant'} as Record<string,string>)[p.mounting]||mountings[p.mounting],
  qty:<b className={p.qty-p.held<=p.threshold?'alert':''}>{p.qty}{p.held>0&&<small>{p.qty-p.held} libres</small>}</b>,
+ price:<Price key={p.edit_version} value={p.unit_micros} currency={p.currency} qty={p.qty} save={price=>props.save({type:'edit',id:p.id,previous:p,price})}/>,
  location:<code>{place(p)}</code>,tol:p.attributes.Tolérance,volts:p.attributes['Tension maximale'],footprint:p.footprint}
  return <tr className="partItem" key={p.id} aria-selected={current===p} onClick={()=>select(p.id)}>{visible.map(([k])=><td key={k}>{cells[k]||'—'}</td>)}</tr>
  })}</tbody></table></div>{!list.length&&<p>Aucun composant à afficher.</p>}</>:<Grouped {...props} list={rows}/>}
@@ -76,7 +78,7 @@ function Grouped({data,list,current,select,view}:Props){
  }
  const item=(p:Part)=><button className="partItem" key={p.id} aria-pressed={current===p} onClick={()=>select(p.id)}>
  <img loading="lazy" src={partImage(p,data.categories)} alt=""/>
- <span><strong>{p.name}</strong><em>{displayValue(p)}</em><small>{[p.mpn,p.lcsc,canonical(p.category)].filter(Boolean).join(' · ')}</small></span>
+ <span><strong>{p.name}</strong><em>{displayValue(p)}</em><small>{[p.mpn,p.lcsc,p.attributes.Tolérance,p.attributes.Couleur,canonical(p.category)].filter(Boolean).join(' · ')}</small></span>
  <span>{mountings[p.mounting]}{p.footprint&&<small>{p.footprint}</small>}</span>
  <span className={p.location?'':'unplaced'}>{place(p)}</span>
  <b className={p.qty-p.held<=p.threshold?'alert':''}>{p.qty}</b></button>

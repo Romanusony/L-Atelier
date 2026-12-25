@@ -1,6 +1,33 @@
-L’Atelier 1.0.0 · Registre
-Ajout rapide avec reconnaissance des valeurs, tri et recherche par plage.
-Tableau, galerie et rangements imprimables. Recherche globale par Ctrl K.
-Projets, tâches, nomenclatures, préparation locale des fichiers PCB et calculateurs.
-Sauvegarde complète et migration SQLite 007 avec copie préalable. La version 0.0.4 ne peut pas relire le nouveau schéma.
-Mises à jour automatiques sur activation explicite.
+# L’Atelier 1.1.0 · Registre
+
+Installateur Windows x64 · Atelier-1.1.0-x64.exe
+
+## Nouveautés
+L’Atelier enregistre les actions, dépenses, documents et choix de montage dans la base locale. La migration 008 crée une copie avant la mise à niveau d’une base versionnée. Conservez une sauvegarde séparée avant installation. La version 1.0.0 ne peut pas ouvrir le nouveau schéma.
+
+## Améliorations de l’interface
+La fenêtre reprend les couleurs du Registre, avec des champs, menus et cartes arrondis. Deux raccourcis redondants vers les rangements ont été retirés. Les cases et les filtres restent disponibles.
+
+## Illustrations des composants
+Les LED traversantes et CMS reprennent la couleur saisie, y compris le mode RGB. Les condensateurs polarisés connus portent un repère. Les photos personnalisées restent prioritaires.
+
+## Codes couleur des résistances
+La valeur, la tolérance et le coefficient de température pilotent les trois à six bandes. Un code incomplet ou non représentable ne produit pas d’anneaux fictifs. Le marquage CMS peut être saisi explicitement.
+
+## Corrections des imports
+Les CSV d’inventaire et de nomenclature acceptent les virgules, points-virgules et tabulations, avec aperçu et correction des colonnes. Les fichiers UTF-8, Windows-1252 et UTF-16 avec marque d’ordre des octets sont pris en charge. La page PCB distingue la fabrication, la nomenclature et le placement. Elle vérifie les couches Gerber et les ZIP classiques non chiffrés, stockés ou compressés par Deflate.
+
+## Gestion des projets
+Les actions et sous-actions se modifient sur place. Déplacez-les avec les flèches ou par glisser-déposer. Le menu de chaque sous-action permet de changer de parent. La progression compte les cases cochées.
+
+## Gestion des composants
+Confirmez la compatibilité des références avant de sélectionner leur montage JLCPCB. Le dossier local sépare la nomenclature générale de la BOM JLCPCB et du CPL filtré. Renseignez les repères PCB pour produire le dossier de pose. Les originaux restent consultables dans le projet.
+
+## Facturation et coûts
+Ajoutez les PDF, vérifiez les données proposées et sélectionnez les postes entièrement couverts. Les lignes cochées sont exclues des estimations. Les montants sont calculés séparément par devise, jusqu’à six décimales. Le tarif du projet peut remplacer celui de l’inventaire, sans le modifier.
+
+## Réservations automatiques
+Les lignes de montage manuel réservent les pièces disponibles. Les manques restent visibles et les quantités modifiables. Retirer une ligne ou confier le montage à JLCPCB libère les pièces. Seule la confirmation de l’assemblage ou de la fin du projet débite le stock.
+
+## Corrections diverses
+Les numéros de facture et les PDF identiques sont contrôlés dans chaque projet. Les archives incompatibles et les repères de placement incomplets produisent un message en français. Aucune transmission automatique au fabricant.

@@ -43,14 +43,16 @@ export function decodeBands(bands){
  if(![2,3].includes(digits.length)||!digits[0]||digits.some(n=>n<0||n>9)||exponent< -2||!tolerance)throw new RangeError('Bandes incorrectes')
  return {resistance:Number(digits.join('')+'e'+exponent),tolerance}
 }
-export function encodeBands(value,tolerance=5){
+export function encodeBands(value,tolerance=5,count=0,ppm=0){
  const n=read(value,'Ω')
- for(const size of [2,3]){
+ const tc={250:'noir',100:'marron',50:'rouge',15:'orange',25:'jaune',20:'vert',10:'bleu',5:'violet',1:'gris'}
+ if(count===3&&tolerance!==20||count===6&&!tc[ppm]||![0,3,4,5,6].includes(count))throw new RangeError('Caractéristiques incomplètes')
+ for(const size of count?[count>=5?3:2]:[2,3]){
   const exp=Math.floor(Math.log10(n))-size+1
   const digits=String(Math.round(n/10**exp))
   const band=Object.keys(tolerances).find(c=>tolerances[c]===tolerance)
-  if(digits.length===size&&multipliers[exp+2]&&Number(digits+'e'+exp)===n&&band)
-   return [...digits.split('').map(d=>colors[d]),multipliers[exp+2],band]
+  if(digits.length===size&&multipliers[exp+2]&&Number(digits+'e'+exp)===n&&(count===3||band))
+   return [...digits.split('').map(d=>colors[d]),multipliers[exp+2],...(count===3?[]:[band]),...(count===6?[tc[ppm]]:[])]
  }
- throw new RangeError('Valeur non représentable sur quatre ou cinq bandes.')
+ throw new RangeError('Valeur non représentable avec ces bandes.')
 }

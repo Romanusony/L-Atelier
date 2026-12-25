@@ -1,6 +1,6 @@
 # L’Atelier
 
-Version Windows 1.0.0 · [Journal des modifications](CHANGELOG.md) · [Interface Registre et trois autres propositions](docs/maquettes/v1.html#D).
+Version Windows 1.1.0 · [Journal des modifications](CHANGELOG.md) · [Interface Registre et trois autres propositions](docs/maquettes/v1.html#D).
 
 Depuis l’accueil, choisissez Résistances, entrez `4k7`, vérifiez l’aperçu et renseignez la quantité. Le nom et le rangement sont facultatifs. Essayez aussi `0.1uF` pour 100 nF. Laissez l’unité sur Auto si vous tapez le préfixe. Dans Inventaire, choisissez la catégorie puis ouvrez les filtres techniques pour rechercher entre deux valeurs. Ctrl K ouvre la recherche globale.
 
@@ -12,7 +12,7 @@ Résistances;4k7;50;tht;Axial
 Condensateurs;100n;80;smd;0805
 ```
 
-Le schéma 007 nécessite la V1. Avant la première ouverture, sauvegardez votre base dans l’ancienne version. Une copie supplémentaire est créée automatiquement avant la migration. Les mises à jour automatiques sont désactivées par défaut.
+Le schéma 008 nécessite la version 1.1.0. Avant la première ouverture, sauvegardez votre base dans l’ancienne version. Une copie supplémentaire est créée automatiquement avant la migration. Les mises à jour automatiques sont désactivées par défaut.
 
 Avec Node.js 24 ou 26 et npm, exécuter `npm ci` après clonage puis `npm run demo` pour ouvrir des exemples temporaires. Electron télécharge son moteur au premier lancement. Ensuite les fonctions disponibles sont locales.
 
@@ -24,7 +24,7 @@ Dans Inventaire, sélectionner une référence puis « Supprimer la fiche » et 
 
 Une case par référence. Copie automatique avant migration de la base versionnée. La restauration se fait depuis Paramètres, hors démo. Privilégier la démo pour les essais. Sous PowerShell, utiliser `npm.cmd run demo` si les scripts PowerShell sont désactivés.
 
-Projets permet de créer une BOM, de réserver, de libérer et d’assembler après confirmation. Catalogue composants importe des offres autorisées hors ligne. Voir les [formats CSV et SQLite](docs/catalogue.md). Paramètres regroupe les mises à jour publiques de la version installée.
+Les réservations suivent automatiquement les lignes de montage manuel. Consultez les [notes de version](docs/version.md) pour les imports, les factures et les exports de fabrication. Catalogue composants importe des offres autorisées hors ligne. Voir les [formats CSV et SQLite](docs/catalogue.md). Paramètres regroupe les mises à jour publiques de la version installée.
 
 `npm.cmd run release:prepare` teste puis prépare l’installateur NSIS et les fichiers de mise à jour dans release, sans publication. Lire la [procédure Windows et signature](docs/windows.md) avant diffusion.
 

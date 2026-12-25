@@ -46,7 +46,7 @@ test('006 vers 007, copie, sauvegarde et restauration après fermeture',async t=
  let db=openStore(file)
  db.change(resistor)
  db.close()
- assert.ok(readdirSync(dir).some(f=>f.includes('avant-v7')))
+ assert.ok(readdirSync(dir).some(f=>f.includes('avant-v8')))
  await backupDatabase(dir,archive)
  db=openStore(file)
  db.change(resistor)

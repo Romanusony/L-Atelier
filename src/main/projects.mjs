@@ -1,32 +1,53 @@
+import {assemblyFiles} from './assembly.mjs'
+import {checkGerber,classify,decode,layer,records} from './imports.mjs'
+import {taskAction,finances} from './planning.mjs'
 import {transfer} from './parts.mjs'
 import {randomUUID} from 'node:crypto'
 import {createHash} from 'node:crypto'
-import {amount,clean,csv,currency,date,micros,quote,requireValid as check,validateOffers} from './catalog.mjs'
+import {amount,clean,currency,date,micros,quote,requireValid as check,validateOffers} from './catalog.mjs'
 
-const columns=['nom','lcsc','mpn','quantite','prix','devise']
+const columns=['nom','lcsc','mpn','quantite','prix','devise','reperes','valeur','boitier']
 export function importBom(text){
- return csv(text,columns).map((r,i)=>{
+ check(classify(text)==='bom','Choisissez un CSV de nomenclature')
+ const rows=records(text).map((r,i)=>{
   try{
-   const label=clean(r.nom,150,true).replace(/^'(?=[=+@-])/,'')
-   const code=clean(r.lcsc??'')
+   const designators=r.reperes||''
+   const label=clean(r.nom||r.valeur||r.reference||r.lcsc||designators,150,true).replace(/^'(?=[=+@-])/,'')
+   const code=clean(r.lcsc??'').toUpperCase()
    check(!code||/^C[1-9]\d{0,11}$/.test(code))
-   return {label,code,mpn:clean(r.mpn??'').replace(/^'(?=[=+@-])/,''),qty:amount(r.quantite),
+   return {label,code,designators,footprint:r.boitier,value:r.valeur,mpn:clean(r.reference??'').replace(/^'(?=[=+@-])/,''),qty:amount(r.quantite||(designators&&designators.split(/[,;\s]+/).filter(Boolean).length)),
     price:r.prix?micros(r.prix):null,currency:currency(r.devise||'EUR')}
   }catch{throw new RangeError('Ligne BOM invalide n° '+(i+2))}
  })
+ // Les exports CAO peuvent fournir une ligne par repère pour une même référence.
+ const grouped=new Map(),seen=new Set(),result=[]
+ for(const row of rows){
+  if(!row.designators){result.push(row);continue}
+  for(const ref of row.designators.split(/[,;\s]+/).filter(Boolean)){
+   check(!seen.has(ref),'Repère déjà présent dans le CSV · '+ref)
+   seen.add(ref)
+  }
+  const key=JSON.stringify([row.code,row.mpn,row.label,row.footprint,row.value,row.price,row.currency])
+  const prior=grouped.get(key)
+  if(prior){
+   prior.designators+=','+row.designators
+   prior.qty+=row.qty
+  }else{grouped.set(key,row);result.push(row)}
+ }
+ return result
 }
 export function exportBom(lines){
  const cell=v=>'"'+String(v??'').replace(/^(?=[=+@\-\t\r])/,"'").replaceAll('"','""')+'"'
- return '\uFEFF'+columns.join(';')+'\r\n'+lines.map(l=>[l.label,l.code||l.lcsc,l.mpn,l.qty,l.price==null?'':l.price/1e6,l.currency].map(cell).join(';')).join('\r\n')
+ return '\uFEFF'+columns.join(';')+'\r\n'+lines.map(l=>[l.label,l.code||l.lcsc,l.mpn,l.qty,l.price==null?'':l.price/1e6,l.currency,l.designators,l.component_value,l.footprint].map(cell).join(';')).join('\r\n')
 }
 function lines(db,id){
- return db.prepare(`SELECT b.*,coalesce(nullif(p.mpn,''),b.reference) mpn,p.lcsc,p.name,coalesce(a.qty-a.held,0) free,
+ return db.prepare(`SELECT b.*,a.qty stock,coalesce((SELECT -sum(delta) FROM movement WHERE project_id=b.project_id AND part_id=b.part_id),0) consumed,coalesce(nullif(p.mpn,''),b.reference) mpn,p.lcsc,p.name,coalesce(a.qty-a.held,0) free,
   l.box,l.drawer,l.slot FROM bom b LEFT JOIN part p ON p.id=b.part_id
   LEFT JOIN available a ON a.id=p.id LEFT JOIN primary_bin x ON x.part_id=p.id
-  LEFT JOIN location l ON l.id=x.location_id WHERE b.project_id=? ORDER BY b.id`).all(id).map(l=>({...l,missing:Math.max(0,l.qty-l.reserved-l.free)}))
+  LEFT JOIN location l ON l.id=x.location_id WHERE b.project_id=? ORDER BY b.id`).all(id).map(l=>({...l,missing:l.assembly!=='manuel'?0:Math.max(0,l.qty-l.reserved-l.free)}))
 }
 function taskSummary(db,p){
- const tasks=db.prepare('SELECT * FROM task WHERE project_id=? ORDER BY id').all(p.id)
+ const tasks=db.prepare('SELECT * FROM task WHERE project_id=? ORDER BY position,id').all(p.id)
  const done=tasks.filter(t=>t.done).length
  const progress=p.status==='Terminé'?100:tasks.length?Math.round(done*100/tasks.length):0
  return {tasks,progress}
@@ -38,13 +59,14 @@ export function fabrication(db,id){
  check(files.some(f=>f.kind==='gerber'),'Ajoutez les Gerber')
  for(const f of files)check(createHash('sha256').update(f.data).digest('hex')===f.sha256,'Fichier endommagé')
  const bom=lines(db,id)
- return {pcb,files,bom:exportBom(bom),missing:bom.filter(l=>l.missing>0)}
+ return {pcb,files:assemblyFiles(files,bom),bom:exportBom(bom.filter(l=>l.assembly!=='absent')),missing:bom.filter(l=>l.missing>0)}
 }
 export function workspace(db){
  return {
   offers:db.prepare('SELECT * FROM offer ORDER BY code').all().map(r=>({...JSON.parse(r.payload),synced:r.synced})),
   projects:db.prepare('SELECT * FROM project ORDER BY id DESC').all().map(p=>({...p,
-   ...taskSummary(db,p),
+   ...taskSummary(db,p),costs:JSON.parse(p.costs),
+   invoices:db.prepare('SELECT * FROM invoice WHERE project_id=? ORDER BY issued DESC,id DESC').all(p.id).map(i=>({...i,covers:JSON.parse(i.covers)})),
    pcb:db.prepare('SELECT * FROM pcb WHERE project_id=?').get(p.id),
    attachments:db.prepare('SELECT id,name,mime,size,sha256,kind FROM attachment WHERE project_id=? ORDER BY id').all(p.id),lines:lines(db,p.id),
    movements:db.prepare('SELECT m.*,p.name FROM movement m JOIN movement_label p ON p.movement_id=m.id WHERE project_id=? ORDER BY m.id DESC').all(p.id)}))
@@ -61,6 +83,15 @@ export function projectAction(db,a){
   }
   return offers.length
  }
+ if(a.type==='board-csv'){
+  const kind=classify(a.text)
+  check(kind!=='placement','Utilisez le bouton Placement des composants pour conserver le fichier original.')
+  if(kind==='bom')return projectAction(db,{...a,type:'import'})
+  const rows=records(a.text)
+  const pcb=one('SELECT * FROM pcb WHERE project_id=?',a.id)
+  const details=rows.map(row=>Object.entries(row).map(([k,v])=>k+' · '+v).join(' | ')).join('\n')
+  return projectAction(db,{...a,type:'pcb',reference:rows[0].pcb||pcb?.reference,fabrication:[pcb?.fabrication,details].filter(Boolean).join('\n')})
+ }
  const id=a.id
  if(a.type==='project'){
   const {name,kind,description,status,priority,start,due,notes,image}=a
@@ -70,6 +101,7 @@ export function projectAction(db,a){
   check(image===''||/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(clean(image,1_500_000)),'Image invalide')
   const values=[clean(name,150,true),clean(kind,150,true),clean(description,5000),status,priority,start,due,clean(notes,10000),image]
   if(!id)return run('INSERT INTO project(name,kind,description,status,priority,start,due,notes,image) VALUES(?,?,?,?,?,?,?,?,?)',...values).lastInsertRowid
+  if(status==='Terminé')run('UPDATE bom SET reserved=0 WHERE project_id=?',id)
   check(run('UPDATE project SET name=?,kind=?,description=?,status=?,priority=?,start=?,due=?,notes=?,image=?,revision=revision+1 WHERE id=? AND revision=? AND archived=0',...values,id,a.revision).changes,'Fiche modifiée')
   return id
  }
@@ -77,15 +109,15 @@ export function projectAction(db,a){
  check(p&&p.revision===a.revision,'Projet modifié, rouvrez la fiche')
  if(a.type==='activate'||a.type==='finish'){
   check(a.confirmed===true&&!p.archived&&!p.batch&&(a.type==='finish'?p.active:!p.active),'Action non confirmée ou projet déjà traité')
-  const projectLines=lines(db,id)
-  check(projectLines.length,'BOM vide')
+  const projectLines=lines(db,id).filter(l=>l.assembly==='manuel')
+  check(lines(db,id).length,'BOM vide')
   const journal=(part,bin,qty,reason,key)=>run('INSERT INTO movement(part_id,location_id,delta,reason,project_id,operation_key) VALUES(?,?,?,?,?,?)',part,bin,qty,reason,id,key)
   if(a.type==='activate'){
    for(const l of projectLines){const available=one('SELECT qty-held free FROM available WHERE id=?',l.part_id);check(available&&available.free+l.reserved>=l.qty,'Stock disponible insuffisant ou référence à associer')}
-   run('UPDATE bom SET reserved=qty WHERE project_id=?',id)
+   run("UPDATE bom SET reserved=qty WHERE assembly='manuel' AND project_id=?",id)
    run("UPDATE project SET active=1,status='En cours',revision=revision+1 WHERE id=?",id)
   }else{
-   const batch=randomUUID()
+   const batch=projectLines.length?randomUUID():null
    for(const l of projectLines){const available=one('SELECT qty-held free FROM available WHERE id=?',l.part_id);check(available&&available.free+l.reserved>=l.qty,'Stock disponible insuffisant ou référence à associer');run('UPDATE bom SET reserved=0 WHERE id=?',l.id);journal(l.part_id,one('SELECT location_id FROM primary_bin WHERE part_id=?',l.part_id).location_id,-l.qty,'Projet terminé',batch+':'+l.id)}
    run("UPDATE project SET active=0,status='Terminé',archived=1,batch=?,completed_at=CURRENT_TIMESTAMP,revision=revision+1 WHERE id=?",batch,id)
   }
@@ -95,7 +127,8 @@ export function projectAction(db,a){
  const list=lines(db,id)
  const held=list.some(l=>l.reserved)
  if(a.type==='archive'){
-  check(a.confirmed===true&&!held,'Libérez les réservations avant archivage')
+  check(a.confirmed===true&&!p.active)
+  run('UPDATE bom SET reserved=0 WHERE project_id=?',id)
   run('UPDATE project SET archived=1-archived WHERE id=?',id)
   return id
  }
@@ -113,41 +146,48 @@ export function projectAction(db,a){
   run('UPDATE project SET batch=NULL WHERE id=?',id)
   return id
  }
- if(a.type==='task'){
-  if(a.task)check(typeof a.done==='boolean'&&run('UPDATE task SET done=? WHERE id=? AND project_id=?',Number(a.done),a.task,id).changes)
-  else run('INSERT INTO task(project_id,title) VALUES(?,?)',id,clean(a.title,250,true))
-  return id
- }
+ if(a.type==='task'){taskAction(db,a);return id}
+ if(a.type==='costs'||a.type==='invoice'&&(a.invoice||a.remove)){finances(db,a);return id}
  if(a.type==='pcb'){
   run('INSERT INTO pcb VALUES(?,?,?) ON CONFLICT(project_id) DO UPDATE SET reference=excluded.reference,fabrication=excluded.fabrication',id,clean(a.reference??''),clean(a.fabrication??'',4000))
   return id
  }
- if(a.type==='attachment-add'){
+ if(a.type==='attachment-add'||a.type==='invoice'){
   check(a.confirmed===true&&typeof a.name==='string'&&a.name.length<=180&&typeof a.data==='string'&&a.data.length<=20_000_000,'Fichier invalide')
-  const role=a.role??'project'
+  const role=a.type==='invoice'?'invoice':a.role??'project'
   check(!/[\\/:\x00-\x1f]/.test(a.name)&&/^[A-Za-z0-9+/]+={0,2}$/.test(a.data),'Nom ou contenu incorrect')
-  const allowed=role==='gerber'?['.gbr','.gtl','.gbl','.gts','.gbs','.gto','.gbo','.gko','.drl','.zip']:
+  const allowed=role==='invoice'?['.pdf']:role==='gerber'?['.gbr','.gtl','.gbl','.gts','.gbs','.gto','.gbo','.gko','.drl','.zip']:
    role==='placement'?['.csv','.pos','.txt']:role==='bom'?['.csv']:role!=='project'?[]:['.kicad_pro','.kicad_pcb','.kicad_sch','.stl','.step','.csv','.pdf','.png','.jpg','.jpeg']
-  const lower=a.name.toLowerCase();check(allowed.some(ext=>lower.endsWith(ext)),'Type de fichier non pris en charge')
+  const lower=a.name.toLowerCase();check((role==='gerber'&&layer.test(lower))||allowed.some(ext=>lower.endsWith(ext)),'Type de fichier non pris en charge')
   const data=Buffer.from(a.data,'base64');check(data.length&&data.toString('base64')===a.data&&data.length<=10*1024*1024,'Fichier trop volumineux')
+  if(role==='gerber')checkGerber(lower,data)
+  if((role==='bom'||role==='placement')&&lower.endsWith('.csv')){
+   const text=decode(data)
+   check(classify(text)===role,'CSV mal classé. Vérifiez le type de fichier.')
+  }
   const sha=createHash('sha256').update(data).digest('hex')
-  run('INSERT INTO attachment(project_id,relative_path,name,mime,size,sha256,kind,data) VALUES(?,?,?,?,?,?,?,?)',id,a.name,a.name,a.mime||'application/octet-stream',data.length,sha,role,data)
+  if(role==='invoice'){
+   check(data.subarray(0,5).toString()==='%PDF-'&&data.includes('%%EOF'),'PDF invalide')
+   check(!one("SELECT 1 FROM attachment WHERE project_id=? AND kind='invoice' AND sha256=?",id,sha),'PDF déjà enregistré')
+  }
+  const file=run('INSERT INTO attachment(project_id,relative_path,name,mime,size,sha256,kind,data) VALUES(?,?,?,?,?,?,?,?)',id,a.name,a.name,a.mime||'application/octet-stream',data.length,sha,role,data).lastInsertRowid
+  if(role==='invoice')finances(db,{...a,file})
   return id
  }
  check(!p.batch,'Assemblage déjà effectué')
  if(['reserve','release','assemble'].includes(a.type)){
   check(!(a.type==='assemble'&&p.active),'Utilisez Terminer le projet actif')
-  check(a.confirmed===true&&list.length,'Confirmation requise ou BOM vide')
+  check(a.confirmed===true&&list.some(l=>l.assembly==='manuel'),'Confirmation requise ou BOM vide')
   if(a.type==='release'){
    check(held)
    run('UPDATE bom SET reserved=0 WHERE project_id=?',id)
   }else{
    const batch=randomUUID()
-   for(const l of list){
+   for(const l of list.filter(l=>l.assembly==='manuel')){
     const available=one('SELECT qty-held free FROM available WHERE id=?',l.part_id)
     check(available&&available.free+l.reserved>=l.qty,'Stock disponible insuffisant ou référence à associer')
     if(a.type==='reserve'){
-     check(!held)
+     // Une nouvelle demande est idempotente.
      run('UPDATE bom SET reserved=qty WHERE id=?',l.id)
     }else{
      run('UPDATE bom SET reserved=0 WHERE id=?',l.id)
@@ -158,7 +198,26 @@ export function projectAction(db,a){
   }
   return id
  }
- check(!held,'Libérez les réservations avant modification')
+ if(a.type==='assembly'){
+  check(Array.isArray(a.lines)&&a.lines.length)
+  for(const key of a.lines){
+   const l=list.find(l=>l.id===key)
+   check(l)
+   const mode=a.mode??l.assembly
+   const compatible=Number(a.compatible??l.compatible)
+   check(['manuel','jlc','absent'].includes(mode))
+   check(mode!=='jlc'||compatible===1,'Confirmez la compatibilité JLCPCB de chaque référence sélectionnée.')
+   run("UPDATE bom SET compatible=?,assembly=?,reserved=CASE WHEN ?='manuel' THEN reserved ELSE 0 END WHERE id=?",compatible,mode,mode,key)
+  }
+  return id
+ }
+ if(a.type==='price'){
+  const l=list.find(l=>l.id===a.line)
+  check(l)
+  const part=l.part_id&&one('SELECT * FROM part WHERE id=?',l.part_id)
+  run('UPDATE bom SET manual_price=?,price=?,currency=? WHERE id=?',Number(!!a.price),a.price?micros(a.price):part?.unit_micros??null,a.price?l.currency:part?.currency||'EUR',l.id)
+  return id
+ }
  if(a.type==='drop'){
   check(a.confirmed===true&&run('DELETE FROM bom WHERE project_id=? AND id=?',id,a.line).changes)
   return id
@@ -179,13 +238,22 @@ export function projectAction(db,a){
   const label=clean(part?.name||offer?.name||r.label,150,true)
   const price=a.type==='import'?r.price:r.price?micros(r.price):null
   const fromCatalog=quote(offer,qty)
-  const cost=price??fromCatalog??part?.unit_micros??null
-  const unit=currency(price!=null?r.currency:fromCatalog!=null?offer.currency:part?.currency||'EUR')
+  const cost=price??part?.unit_micros??fromCatalog??null
+  const unit=currency(price!=null?r.currency:part?.unit_micros!=null?part.currency:fromCatalog!=null?offer.currency:part?.currency||'EUR')
   const line=a.type==='line'?a.line||0:0
-  check(!one('SELECT 1 FROM bom WHERE project_id=? AND id<>? AND (part_id=? OR (code=? AND code<>?) OR (part_id IS NULL AND ? IS NULL AND label=?))',id,line,part?.id??null,code,'',part?.id??null,label),'Composant déjà présent, modifiez sa quantité')
-  const args=[part?.id??null,label,qty,code,cost,unit,clean(r.mpn||offer?.mpn||''),Number(price!=null),id]
-  if(line)check(run('UPDATE bom SET part_id=?,label=?,qty=?,code=?,price=?,currency=?,reference=?,manual_price=? WHERE project_id=? AND id=?',...args,line).changes)
-  else run('INSERT INTO bom(part_id,label,qty,code,price,currency,reference,manual_price,project_id) VALUES(?,?,?,?,?,?,?,?,?)',...args)
+  check(!one('SELECT 1 FROM bom WHERE project_id=? AND id<>? AND (part_id=? OR (code=? AND code<>?) OR (part_id IS NULL AND ? IS NULL AND label=? AND code=? AND footprint=? AND reference=?))',id,line,part?.id??null,code,'',part?.id??null,label,code,r.footprint||'',r.mpn||''),'Composant déjà présent, modifiez sa quantité')
+  const args=[part?.id??null,label,qty,code,cost,unit,clean(r.mpn||part?.mpn||offer?.mpn||''),Number(price!=null),id]
+  if(line){
+   const old=list.find(l=>l.id===line)
+   check(old,'Ligne absente')
+   const same=old.part_id===(part?.id??null)&&old.code===code
+   if(!same)run("UPDATE bom SET compatible=0,assembly='manuel',reserved=0,footprint=?,component_value=? WHERE id=?",part?.footprint??'',part?.value??'',line)
+   if(r.designators!==undefined)run('UPDATE bom SET designators=? WHERE id=?',clean(r.designators,4000),line)
+   run("UPDATE bom SET reserved=CASE WHEN part_id IS ? THEN min(reserved,?) ELSE 0 END WHERE id=? AND project_id=?",part?.id??null,qty,line,id)
+   check(run('UPDATE bom SET part_id=?,label=?,qty=?,code=?,price=?,currency=?,reference=?,manual_price=? WHERE project_id=? AND id=?',...args,line).changes)}
+  else {const added=run('INSERT INTO bom(part_id,label,qty,code,price,currency,reference,manual_price,project_id) VALUES(?,?,?,?,?,?,?,?,?)',...args).lastInsertRowid
+   run('UPDATE bom SET designators=?,footprint=?,component_value=? WHERE id=?',clean(r.designators??'',4000),clean(r.footprint??part?.footprint??''),clean(r.value??part?.value??''),added)
+  }
  }
  return id
 }

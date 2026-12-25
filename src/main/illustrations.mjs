@@ -1,3 +1,4 @@
+import {encodeBands} from './calculators.mjs'
 import {standard,canonical} from './components.mjs'
 
 const metal='#b7c8c9',ink='#263b41',gold='#ecb74a',green='#26876f',red='#ed634e',blue='#397ca7'
@@ -10,22 +11,43 @@ const chip=(n,square=false)=>{
  return row+(square?'<g transform="rotate(90 48 36)">'+row+'</g>':'')+
   rect(23,square?11:18,50,square?50:36,ink,4)+dot(27,26,3,metal)+rect(35,34,26,4,'#60777c')
 }
-function drawing(i,smd){
+const paint={noir:'#151618',marron:'#803d23',rouge:'#ed352e',orange:'#f8881f',jaune:'#ffdc36',vert:'#11ab65',bleu:'#1768fc',violet:'#9048d9',gris:'#848892',blanc:'#fff',or:'#c49724',argent:'#b7bdc3'}
+export function bands(part){
+ const a=part.attributes||{}
+ const count=Number(a.Bandes||0),ppm=Number(a['Coefficient (ppm/K)'])
+ const tolerance=Number((a.Tolérance||'').replace(/[±%\s]/g,'').replace(',','.'))
+ if((!tolerance&&count!==3)||a.Bandes&&!count||a['Coefficient (ppm/K)']&&!ppm)return []
+ try{return encodeBands(a['Valeur (Ω)']||part.value||part.si,tolerance||20,count|| (ppm?6:tolerance===20?3:0),ppm)}
+ catch{return []}
+}
+function drawing(i,smd,part){
+ const a=part.attributes||{}
+ const led=(a.Couleur||part.name?.replace(/^LED\s+/i,'')||'').toLowerCase().split(' ')[0].replace(/^blanche$/,'blanc').replace(/^(bleu|vert|violet)(te|e)$/,'$1')
+ const rgb=['rgb','rvb'].includes(led)
+ const color=rgb?'url(#rgb)':Object.hasOwn(paint,led)?paint[led]:metal
+ const gradient=rgb?'<linearGradient id="rgb"><stop stop-color="#f33"/><stop offset=".5" stop-color="#0e6"/><stop offset="1" stop-color="#16f"/></linearGradient>':''
+ const mark=a['Marquage CMS']
+ const polarized=!/^non/i.test(a.Polarité||'')&&/^(oui|polarisé|[+-])|tantale|électrolytique/i.test([a.Polarité,a.Technologie].join(' '))
+
  const body=(color,w=50)=>rect(48-w/2,22,w,28,color,5)
  const axial=rect(2,34,92,4,metal)
  const pad=rect(13,20,70,32,metal,4)
  const board=rect(9,8,78,56,green,5)+repeat(9,j=>dot(16+8*j,14,2,gold)+dot(16+8*j,58,2,gold))
  const tab=rect(32,5,32,28,metal)+dot(48,13,5,ink)
  switch(i){
- case 0:return smd?pad+body(ink,42):
-  axial+rect(16,23,64,26,'#e6c691',11)+['#864224',ink,'#f28a2b',gold].map((c,j)=>rect(26+[0,10,20,38][j],23,6,26,c)).join('')
- case 1:return smd?pad+body('#cf9858',42):leads(2)+rect(29,8,38,44,blue,7)+rect(55,10,7,40,metal)+rect(32,8,32,6,metal)+rect(36,26,10,3,'white')
+ case 0:{
+  if(smd)return pad+body(ink,48)+(/^[A-Za-z0-9]{1,5}$/.test(mark||'')?'<text x="48" y="41" text-anchor="middle" fill="white" font-size="14">'+mark+'</text>':'')
+  const code=bands(part)
+  return axial+rect(12,21,72,30,'#e6c691',10)+code.map((c,j)=>rect(20+j*(code.length===6?9:11)+(j>=code.length-(code.length===6?2:1)&&code.length>3?6:0),21,6,30,paint[c],1)).join('')
+ }
+ case 1:return (smd?pad+body('#cf9858',42):leads(2)+rect(29,8,38,44,blue,7)+rect(32,8,32,6,metal))+
+  (polarized?rect(53,23,10,26,ink)+rect(54,34,8,3,'white'):'')
  case 2:return chip(8,smd)
  case 3:return board+rect(2,26,20,20,metal)+rect(35,20,31,31,ink)+dot(41,26,2,metal)+rect(70,23,12,25,gold)
  case 4:return board+rect(13,12,70,48,ink)+rect(17,16,62,40,'#81d6d4')+'<path d="M22 40h12l6-14 8 21 6-10h18" stroke="#226572" fill="none" stroke-width="3"/>'
  case 5:return (smd?pad:axial)+body(ink)+rect(58,22,7,28,metal)
- case 6:return smd?pad+body('#fff4de')+dot(48,36,11,red):leads(2)+
-  '<path fill="#eb5247" d="M30 43V25a18 18 0 0 1 36 0v18Z"/>'+rect(26,41,44,6,'#b93834')+rect(37,15,6,17,'#ffb398',3)
+ case 6:return gradient+(smd?pad+body('#e1ded1')+dot(48,36,13,ink)+dot(48,36,11,color):leads(rgb?4:2)+
+  '<path fill="'+color+'" stroke="#74858a" d="M30 43V25a18 18 0 0 1 36 0v18Z"/>'+rect(26,41,44,6,color)+rect(37,15,5,15,'#ffffffaa',3))
  case 7:return smd?rect(45,9,7,17,metal)+rect(28,38,7,24,metal)+rect(61,38,7,24,metal)+body(ink):
   leads(3)+rect(27,10,42,36,ink,10)+rect(27,31,42,15,'#40535a')
  case 8:return chip(5,smd)
@@ -46,10 +68,10 @@ function drawing(i,smd){
  default:return rect(18,22,60,37,'#bc804b')+rect(14,14,68,14,'#e2af6c')+rect(36,34,24,10,'#fff2d6')
  }
 }
-export function illustration(category,mounting='',technology=''){
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72">'+drawing(canonical(category)==='Condensateurs'&&mounting!=='smd'&&/c[eé]ramique/i.test(technology)?22:standard.indexOf(canonical(category)),mounting==='smd')+'</svg>'
+export function illustration(category,mounting='',technology='',part={}){
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72">'+drawing(canonical(category)==='Condensateurs'&&mounting!=='smd'&&/c[eé]ramique/i.test(technology)?22:standard.indexOf(canonical(category)),mounting==='smd',part)+'</svg>'
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
 }
 export function partImage(part,categories=[]){
- return part.photo||categories.find(c=>c.name===part.category)?.image||illustration(part.category,part.mounting,part.attributes?.Technologie)
+ return part.photo||categories.find(c=>c.name===part.category)?.image||illustration(part.category,part.mounting,part.attributes?.Technologie,part)
 }

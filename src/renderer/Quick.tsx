@@ -1,3 +1,4 @@
+import {partImage} from '../main/illustrations.mjs'
 import {useState,type FormEvent} from 'react'
 import {canonical,identify,equivalents,place,type Draft} from '../main/components.mjs'
 import {parseSI,type Unit} from '../main/units.mjs'
@@ -9,7 +10,7 @@ export const primary:Record<string,[string,Unit,string[]]>={
  Condensateurs:['Capacité','F',['pF','nF','µF','mF','F']],
  Inductances:['Inductance','H',['nH','µH','mH','H']]
 }
-export function Measure({category,initial=''}:{category:string,initial?:string}){
+export function Measure({category,initial='',change}:{category:string,initial?:string,change?:(value:string)=>void}){
  const [raw,set]=useState(initial),[suffix,unit]=useState('')
  const [key,dim,options]=primary[category]
  let preview='',error=''
@@ -17,8 +18,8 @@ export function Measure({category,initial=''}:{category:string,initial?:string})
  try{if(input)preview=parseSI(input,dim).preview}
  catch(e){error=(e as Error).message}
  return <div className="measure wide">
- <div className="measureLine"><label>{key}<input autoComplete="off" name={'attr:'+key} value={raw} maxLength={140} placeholder={dim==='Ω'?'4k7':dim==='F'?'100n':'10µH'} onChange={e=>set(e.target.value)}/></label>
- <label>Unité<select name="unitChoice" value={suffix} onChange={e=>unit(e.target.value)}><option value="">Auto</option>{options.map(s=><option key={s}>{s}</option>)}</select></label></div>
+ <div className="measureLine"><label>{key}<input autoComplete="off" name={'attr:'+key} value={raw} maxLength={140} placeholder={dim==='Ω'?'4k7':dim==='F'?'100n':'10µH'} onChange={e=>{set(e.target.value);change?.(e.target.value+suffix)}}/></label>
+ <label>Unité<select name="unitChoice" value={suffix} onChange={e=>{unit(e.target.value);change?.(raw+e.target.value)}}><option value="">Auto</option>{options.map(s=><option key={s}>{s}</option>)}</select></label></div>
  {error?<small role="alert">{error}</small>:preview&&<div className="recognized" aria-live="polite">✓ Valeur reconnue<strong>{preview}</strong></div>}
  </div>
 }
@@ -37,6 +38,7 @@ export function addAction(data:Data,draft:Draft&{qty:number}){
 }
 export function Quick({data,save,full}:{data:Data,save:(a:object)=>Promise<boolean>,full:()=>void}){
  const [category,choose]=useState('Résistances'),[key,reset]=useState(0),[error,fail]=useState('')
+ const [preview,draw]=useState('')
  const led=category==='LED'
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault()
@@ -48,11 +50,15 @@ export function Quick({data,save,full}:{data:Data,save:(a:object)=>Promise<boole
   try{
    const name=identify(draft).name
    const action=addAction(data,draft)
-   if(await save(action)){reset(key+1);fail('✓ '+name+' · Stock enregistré')}
+   if(await save(action)){reset(key+1);draw('');fail('✓ '+name+' · Stock enregistré')}
   }catch(e){fail((e as Error).message)}
  }
- return <section className="quick"><h2>Ajout rapide</h2><form key={key+category} onSubmit={submit}>
- <label>Type de composant<select value={category} onChange={e=>{choose(e.target.value);fail('')}}>{data.categories.map(c=><option key={c.name}>{c.name}</option>)}</select></label>
+ return <section className="quick"><h2>Ajout rapide</h2><form key={key+category} onSubmit={submit} onChange={e=>{
+ if(e.target instanceof HTMLSelectElement&&!e.target.name)return
+ const v=Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>
+ draw(partImage({category,mounting:v.mounting,attributes:{Couleur:v['attr:Couleur'],Tolérance:v['attr:Tolérance'],'Valeur (Ω)':(v['attr:Valeur (Ω)']||'')+(v.unitChoice||'')}}))
+ }}>
+ {preview&&<img className="mini" src={preview} alt="Aperçu"/>}<label>Type de composant<select value={category} onChange={e=>{choose(e.target.value);draw('');fail('')}}>{data.categories.map(c=><option key={c.name}>{c.name}</option>)}</select></label>
  {primary[category]?<Measure key={category} category={category}/>:led?<div className="fields"><label>Couleur<input name="attr:Couleur" placeholder="Rouge"/></label><label>Diamètre (mm)<input type="number" step="any" min="0.01" name="attr:Diamètre (mm)"/></label></div>:<label>Référence ou modèle<input name="mpn"/></label>}
  <div className="fields"><label>Quantité<input type="number" name="qty" defaultValue="1" min="0" required/></label>
  {category==='Condensateurs'?<label>Tension max.<input name="attr:Tension maximale" placeholder="16 V"/></label>:primary[category]?<label>Tolérance<input name="attr:Tolérance" placeholder="5 %"/></label>:null}</div>

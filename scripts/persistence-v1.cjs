@@ -29,7 +29,7 @@ if(!process.versions.electron){
     {type:'preference',key:'view',value:'cards'},
     {type:'project',name:'Projet fictif',kind:'Test',description:'',notes:'',start:'',due:'',image:'',priority:'Normale',status:'Prévu'},
     {type:'pcb',id:1,revision:0,reference:'FICT-001'},
-    ...['gerber','placement','bom'].map((role,i)=>({type:'attachment-add',id:1,revision:i+1,role,confirmed:true,name:['face.gbr','pose.pos','liste.csv'][i],data:Buffer.from('Fictif').toString('base64')}))
+    ...['gerber','placement','bom'].map((role,i)=>({type:'attachment-add',id:1,revision:i+1,role,confirmed:true,name:['face.gbr','pose.pos','liste.csv'][i],data:Buffer.from(['%MOMM*%M02*','Fictif','nom,quantite\nTest,2'][i]).toString('base64')}))
    ])assert.equal((await invoke('save('+JSON.stringify(action)+')')).error,undefined)
    assert.ok((await invoke('exportInventory()')).includes('4,7 kΩ'))
    assert.ok((await invoke('backup()')).size)
@@ -41,8 +41,22 @@ if(!process.versions.electron){
   assert.deepEqual(parts.map(p=>[p.name,p.si,p.qty,p.location]),[['Condensateur 100 nF',1e-7,20,null],['Résistance 4,7 kΩ',4700,50,null]])
   assert.equal(preferences.view,'cards')
   const dir=await invoke('fabrication(1)')
-  for(const name of ['1-face.gbr','2-pose.pos','3-liste.csv'])assert.equal(readFileSync(join(dir,name),'utf8'),'Fictif')
-  if(process.argv[3]==='reprise')assert.equal(readFileSync(await invoke('attachment(1)'),'utf8'),'Fictif')
+  assert.equal(readFileSync(join(dir,'1-face.gbr'),'utf8'),'%MOMM*%M02*')
+  const project=(await invoke('read()')).projects[0]
+  assert.deepEqual(project.attachments.slice(0,3).map(a=>a.kind),['gerber','placement','bom'])
+  if(process.argv[3]==='initial'){
+   const data=(await win.webContents.printToPDF({pageSize:'A4'})).toString('base64')
+   const invoice={type:'invoice',id:1,revision:project.revision,name:'fictif.pdf',data,number:'TEST',price:'12,30',currency:'EUR',issued:'2026-01-01',covers:['pcb'],confirmed:true}
+   assert.equal((await invoke('save('+JSON.stringify(invoice)+')')).error,undefined)
+  }else{
+   assert.equal(project.invoices[0].amount,12300000)
+   const {shell}=require('electron')
+   let opened=false
+   shell.openPath=async path=>{opened=readFileSync(path).subarray(0,5).toString()==='%PDF-';return ''}
+   await invoke('openInvoice('+project.invoices[0].id+')')
+   assert.ok(opened)
+  }
+  if(process.argv[3]==='reprise')assert.equal(readFileSync(await invoke('attachment(1)'),'utf8'),'%MOMM*%M02*')
   console.log('Electron V1',process.argv[3],'validé')
   win.close()
  }).catch(err=>{console.error(err);app.exit(1)})
