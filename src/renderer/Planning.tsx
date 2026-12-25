@@ -77,15 +77,17 @@ export function BoardCount({p,save}:Props){
  <button onClick={()=>{if(confirm('Multiplier les anciennes quantités par '+p.costs.boards+' cartes et ajuster les réservations ?'))save({type:'boards',boards:p.costs.boards,convert:true})}}>Utiliser les anciennes quantités par carte</button></div>}
  </div>
 }
-export function ProjectTotal({report}:{report:ReturnType<typeof budget>}){
- return <div className="projectTotal" aria-live="polite">
- {report.totals.map(r=><div key={r.currency}>
- <strong>{report.missing?'Total partiel':'Total du projet'} · {money(r.value)} {r.currency}</strong>
- <small>Composants {money(r.components)} + frais et factures {money(r.expenses)} {r.currency}</small>
- <small>{money(r.each)} {r.currency} par carte</small>
- </div>)}
+export function ProjectTotal({report,compact=false}:{report:ReturnType<typeof budget>,compact?:boolean}){
+ return <span className="projectTotal" aria-live={compact?undefined:'polite'}>
+ {report.totals.map(r=><span className="priceBreakdown" key={r.currency}>
+ <span>Mes composants<b className="personalPrice">{money(r.components)} {r.currency}</b></span>
+ <span>PCB / JLCPCB<b className="jlcPrice">{money(r.jlc)} {r.currency}</b></span>
+ {r.other>0n&&<span>Autres dépenses<b>{money(r.other)} {r.currency}</b></span>}
+ <span>{report.missing?'Total partiel':'Total du projet'}<strong>{money(r.value)} {r.currency}</strong>
+ {!compact&&<small>{money(r.each)} {r.currency} par carte</small>}</span>
+ </span>)}
  {!!report.missing&&<small className="alert">{report.missing} ligne(s) sans prix à compléter dans la nomenclature</small>}
- </div>
+ </span>
 }
 export function Expenses({p,save,report}:Props&{report:ReturnType<typeof budget>}){
  const [edit,set]=useState<Partial<Invoice>>(),[pdf,file]=useState<{name:string,data:string}>(),[error,fail]=useState('')
@@ -125,7 +127,7 @@ export function Expenses({p,save,report}:Props&{report:ReturnType<typeof budget>
  <label>Date<input type="date" name="issued" defaultValue={edit.issued}/></label>
  <label>Montant<input required inputMode="decimal" name="price" defaultValue={edit.amount==null?'':money(BigInt(edit.amount))}/></label>
  <label>Devise<input required name="currency" pattern="[A-Z]{3}" defaultValue={edit.currency||costs.currency}/></label></div>
- <p>Si la facture ne couvre que les pièces posées par JLCPCB, cochez la deuxième option pour garder les pièces montées à la main dans le total. Chaque poste coché est exclu des estimations dans toutes les devises.</p>
+ <p>Cochez les postes inclus dans la facture pour remplacer leur estimation dans toutes les devises. Vos composants en montage manuel restent toujours ajoutés au total.</p>
  {Object.entries(coverage).map(([k,v])=><label key={k}><input type="checkbox" name="covers" value={k} defaultChecked={edit.covers?.includes(k)}/>{v}</label>)}
  {error&&<p role="alert">{error}</p>}
  <div className="actions"><button type="button" onClick={close}>Annuler</button><button className="primary">Enregistrer la facture</button></div>

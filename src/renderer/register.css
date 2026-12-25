@@ -88,7 +88,26 @@ dialog th select{min-width:145px}
 .bandLegend{line-height:1.55;color:var(--ink)}
 tr.partItem img{width:58px;height:44px}
 
-.projectTotal{display:flex;flex-wrap:wrap;gap:12px 26px;background:var(--tint);padding:16px 20px;border-radius:14px;font-variant-numeric:tabular-nums;margin:12px 0}
+.projectGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:18px;margin-block:22px}
+button.projectCard{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:14px;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--white);color:var(--ink);min-width:0;white-space:normal}
+button.projectCard:hover,button.projectCard:focus-visible{border-color:var(--green);box-shadow:0 4px 16px #28180810}
+.projectHeader,.projectMeta,.projectMeta span{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.projectHeader>span:first-of-type{flex:1;min-width:120px;overflow-wrap:anywhere;font-size:18px}
+.projectHeader small{display:block;font-size:13px;margin-top:4px}
+.projectHeader img,.projectHeader svg{width:44px;height:44px;border-radius:12px;object-fit:cover}
+.projectHeader svg{background:var(--tint);color:var(--green);padding:10px}
+.projectStatus{border-radius:20px;padding:5px 10px;background:var(--bg);color:var(--muted);font-size:13px}
+.projectStatus[data-status="En cours"]{background:var(--tint);color:var(--green)}
+.projectStatus:is([data-status="Terminé"],[data-status="Assemblé"]){background:#d9efdf;color:#165c42}
+.projectMeta{justify-content:space-between;font-size:13px;color:var(--muted)}
+.projectMeta progress{width:76px;height:7px;margin:0}
+.projectTotal{display:grid;gap:12px;background:var(--tint);padding:16px 20px;border-radius:14px;font-variant-numeric:tabular-nums;margin:12px 0;max-width:100%;min-width:0}
+.priceBreakdown{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;font-size:13px;color:var(--muted)}
+.priceBreakdown b,.priceBreakdown strong{display:block;margin-top:4px;color:var(--ink);font-size:17px;overflow-wrap:anywhere}
+.projectCard .projectTotal{margin:auto 0 0;background:none;border-top:1px solid var(--line);border-radius:0;padding:14px 0 0}
+.projectCard .priceBreakdown{gap:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}
+.projectCard .priceBreakdown :is(b,strong){font-size:16px}
+.projectCard .priceBreakdown>span:last-child{text-align:right}
 .projectTotal strong{font-size:20px;color:var(--green)}
 .projectTotal small{display:block;color:var(--ink);margin-top:5px}
 .summary{flex-wrap:wrap}.summary .projectTotal{margin-left:auto}

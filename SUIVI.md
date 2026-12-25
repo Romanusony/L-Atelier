@@ -140,3 +140,13 @@
 - Recette finale 1.2.0 · npm test 50/50 après correction de la fermeture du fichier de test SQLite. Build et NSIS réussis. Après un premier essai pendant la création du paquet, deux parcours Electron validés sur le paquet complet. Persistance sur deux lancements, extraction, migration et manifeste vérifiés. Installateur local non signé et non publié. SHA-256 E249CE2DB8C1E3405043EA871C143379FB39481FF6DD98C271715F17A509E356
 - Publication 1.2.0 demandée sur le dépôt public de L’Atelier. Visibilité PUBLIC confirmée, 50 tests réussis, manifeste et empreinte de l’installateur vérifiés.
 - Version 1.2.0 publiée sur https://github.com/Romanusony/L-Atelier/releases/tag/v1.2.0. Commit b5b2bc5 et tag vérifiés sur GitHub. Dernière version stable confirmée, tailles et SHA-256 des trois fichiers identiques aux originaux avant et après publication.
+
+- 1.2.1 · Refonte de la liste des projets dans le thème Registre et correction des anciennes factures qui masquaient le coût du montage manuel.
+
+- Calcul · Les pièces manuelles restent comptées avant assemblage et avec les anciennes factures. Les frais divers restent séparés de JLCPCB.
+
+- Interface · Fiches adaptatives avec photo ou circuit, état, priorité, échéance, avancement et ventilation des prix commune au détail et à la liste.
+
+- Recette 1.2.1 · 50 tests réussis, build validé et scénario Electron réussi avec rendu logiciel après une erreur de capture GPU. Contrôle visuel sur deux projets fictifs.
+- Version locale 1.2.1 non signée, non publiée. Parcours Electron sur archive, contrôle de l’installateur, migration et persistance validés. SHA-256 3011B0A6C75479E6FF0690CE96255C14740657CA82C010D6DF917719165F64F0
+- Publication 1.2.1 demandée sur GitHub. Dépôt public vérifié, 50 tests réussis et archive contrôlée.

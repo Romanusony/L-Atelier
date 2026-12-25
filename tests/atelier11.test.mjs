@@ -158,9 +158,14 @@ test('Total du projet avec pièces manuelles, pose JLCPCB et facture partielle',
  act('invoice',bill)
  restart()
  const total=budget(get()).totals[0]
- assert.deepEqual([total.components,total.expenses,total.value,total.each],[123000n,10000000n,10123000n,5061500n])
+ assert.deepEqual([total.components,total.jlc,total.value,total.each],[123000n,10000000n,10123000n,5061500n])
  act('invoice',{...bill,invoice:1,covers:['pcb','components']})
- assert.equal(budget(get()).totals[0].value,10000000n)
+ assert.deepEqual(budget(get()).totals[0],total)
+ const legacy=get()
+ legacy.invoices[0].covers=['pcb','components']
+ assert.deepEqual(budget(legacy).totals[0],total)
+ legacy.lines[0].price=null
+ assert.equal(budget(legacy).missing,1)
 })
 test('Les prix absents sont signalés et les tarifs de la fiche ne remplacent pas les dérogations',t=>{
  const {act,get,change,read}=setup(t)

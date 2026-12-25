@@ -1,3 +1,4 @@
+import {invoiceKeys} from './budget.mjs'
 import {assemblyFiles} from './assembly.mjs'
 import {checkGerber,classify,decode,layer,records} from './imports.mjs'
 import {taskAction,finances} from './planning.mjs'
@@ -80,7 +81,7 @@ export function workspace(db){
   offers:db.prepare('SELECT * FROM offer ORDER BY code').all().map(r=>({...JSON.parse(r.payload),synced:r.synced})),
   projects:db.prepare('SELECT * FROM project ORDER BY id DESC').all().map(p=>({...p,
    ...taskSummary(db,p),costs:JSON.parse(p.costs),
-   invoices:db.prepare('SELECT * FROM invoice WHERE project_id=? ORDER BY issued DESC,id DESC').all(p.id).map(i=>({...i,covers:JSON.parse(i.covers)})),
+   invoices:db.prepare('SELECT * FROM invoice WHERE project_id=? ORDER BY issued DESC,id DESC').all(p.id).map(i=>({...i,covers:invoiceKeys(JSON.parse(i.covers))})),
    pcb:db.prepare('SELECT * FROM pcb WHERE project_id=?').get(p.id),
    attachments:db.prepare('SELECT id,name,mime,size,sha256,kind FROM attachment WHERE project_id=? ORDER BY id').all(p.id),lines:lines(db,p.id),
    movements:db.prepare('SELECT m.*,p.name FROM movement m JOIN movement_label p ON p.movement_id=m.id WHERE project_id=? ORDER BY m.id DESC').all(p.id)}))

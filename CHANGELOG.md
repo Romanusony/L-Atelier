@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.2.1 · Fiches projets et budget
+
+Fiches projets avec statut et avancement. Le total additionne les composants en montage manuel, les coûts JLCPCB et les éventuels frais divers. Les anciennes factures JLCPCB ne masquent plus les pièces manuelles.
+
 ## 1.2.0 · Quantités par carte et actions compactes
 
 Prix prévisionnel, besoins et réservations du lot dès la préparation. Détails des actions à la demande.

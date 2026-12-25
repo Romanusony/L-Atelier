@@ -1,3 +1,9 @@
+# L’Atelier 1.2.1 · Fiches projets et budget
+
+Installateur Windows x64 · Atelier-1.2.1-x64.exe
+
+Fiches projets avec statut et avancement. Le total additionne les composants en montage manuel, les coûts JLCPCB et les éventuels frais divers. Les anciennes factures JLCPCB ne masquent plus les pièces manuelles.
+
 # L’Atelier 1.2.0 · Quantités par carte et actions compactes
 
 Installateur Windows x64 · Atelier-1.2.0-x64.exe

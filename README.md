@@ -1,6 +1,6 @@
 # L’Atelier
 
-Version Windows 1.2.0 · [Journal des modifications](CHANGELOG.md) · [Interface Registre et trois autres propositions](docs/maquettes/v1.html#D).
+Version Windows 1.2.1 · [Journal des modifications](CHANGELOG.md) · [Interface Registre et trois autres propositions](docs/maquettes/v1.html#D).
 
 Depuis l’accueil, choisissez Résistances, entrez `4k7`, vérifiez l’aperçu et renseignez la quantité. Le nom et le rangement sont facultatifs. Essayez aussi `0.1uF` pour 100 nF. Laissez l’unité sur Auto si vous tapez le préfixe. Dans Inventaire, choisissez la catégorie puis ouvrez les filtres techniques pour rechercher entre deux valeurs. Ctrl K ouvre la recherche globale.
 

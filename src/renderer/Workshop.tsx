@@ -7,7 +7,7 @@ import {budget,money} from '../main/budget.mjs'
 import {PartFields,partValues} from './PartFields'
 import {place as address} from '../main/components.mjs'
 import {useRef,useEffect,useState,type FormEvent} from 'react'
-import {Archive,ArrowLeft,Plus,Search,FileUp,FileDown,Trash2,Pencil,X,ExternalLink} from 'lucide-react'
+import {CircuitBoard,Archive,ArrowLeft,Plus,Search,FileUp,FileDown,Trash2,Pencil,X,ExternalLink} from 'lucide-react'
 import type {Data} from './main'
 import {searchOffers} from './search.mjs'
 
@@ -19,9 +19,18 @@ const statuses=['Prévu','En cours','En pause','Terminé']
 const titles:Record<string,string>={project:'Fiche projet',line:'Composant de la BOM',archive:'Archivage et restauration',activate:'Activer ce projet ?',finish:'Terminer ce projet ?',drop:'Retirer cette ligne ?',assemble:'Confirmer la sortie de stock ?',undo:'Annuler cet assemblage ?',offer:'Nouvelle offre locale',offers:'Importer le catalogue ?',stock:'Ajouter au stock personnel',attach:'Ajouter à une BOM'}
 const options=(list:string[])=>list.map(s=><option key={s}>{s}</option>)
 const place=(l:Line)=>l.part_id?address(l):'À associer'
-function ProjectListPrice({project}:{project:Project}){
- const {totals,missing}=budget(project)
- return <span>{missing?'Total partiel · ':''}{totals.map(t=>money(t.value)+' '+t.currency).join(' · ')}</span>
+function ProjectCard({project:p,open}:{project:Project,open:()=>void}){
+ const status=p.batch?'Assemblé':p.status
+ return <button className="projectCard" onClick={open}>
+ <span className="projectHeader">
+ {p.image?<img src={p.image} alt=""/>:<CircuitBoard aria-hidden="true"/>}
+ <span><b>{p.name}</b><small>{p.kind} · {p.costs.boards} carte{p.costs.boards>1?'s':''} · {p.lines.length} ligne{p.lines.length===1?'':'s'}</small></span>
+ <span className="projectStatus" data-status={status}>{status}</span>
+ </span>
+ <span className="projectMeta">Priorité {p.priority.toLowerCase()}{p.due&&' · Échéance '+p.due.split('-').reverse().join('/')}
+ {p.tasks.length>0&&<span><progress max="100" value={p.progress}/> {p.progress} %</span>}</span>
+ <ProjectTotal report={budget(p)} compact/>
+ </button>
 }
 function estimate(lines:Line[]){
  const totals=new Map<string,bigint>()
@@ -159,8 +168,8 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
  {targets.length?btn('attach','Ajouter à une BOM'):<button onClick={()=>navigate(3)}>Ouvrir les projets pour préparer une BOM</button>}
  {link(o.url||'https://www.lcsc.com/search?q='+o.lcsc,o.url?'Ouvrir la fiche fournisseur':'Rechercher chez LCSC')}{o.datasheet&&link(o.datasheet,'Fiche technique')}</section>}</div></>
  :!p?<><div className="tools"><button className="primary" onClick={()=>modal('project')}><Plus/> Nouveau projet</button></div>{searchBar}
- <section>{list.map(r=><button key={r.id} className="row" onClick={()=>select(r.id)}><span>{r.name}<small>{r.kind} · {r.lines.length} lignes · Priorité {r.priority.toLowerCase()}</small></span><ProjectListPrice project={r}/><span>{r.batch?'Assemblé':r.status}<small>{r.due}</small></span></button>)}
- {!list.length&&<p>{projects.length?'Aucun projet pour ces filtres.':'Créez un projet pour préparer votre première nomenclature.'}</p>}</section></>
+ <div className="projectGrid">{list.map(r=><ProjectCard key={r.id} project={r} open={()=>select(r.id)}/>)}
+ {!list.length&&<p>{projects.length?'Aucun projet pour ces filtres.':'Créez un projet pour préparer votre première nomenclature.'}</p>}</div></>
  :<><div className="tools"><button onClick={()=>{mark([]);select(0)}}><ArrowLeft/> Tous les projets</button>
  {!p.archived&&btn('project','Modifier')}{!p.archived&&!p.active&&!p.batch&&btn('activate','Activer le projet',true)}{p.active&&btn('finish','Terminer le projet',true)}{!p.active&&btn('archive',p.archived?'Restaurer':'Archiver')}</div>
  <section className="summary">{p.image&&<img src={p.image} alt={p.name}/>}<div><h2>{p.name} · {p.costs.boards} carte(s)</h2>
@@ -171,7 +180,7 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
  <Actions key={p.id} p={p} save={save}/></section>
  <section><h2>Fichiers du projet</h2><label className="file"><FileUp/> Ajouter un fichier KiCad, STL, BOM ou document<input type="file" accept=".kicad_pro,.kicad_pcb,.kicad_sch,.stl,.step,.csv,.pdf,.png,.jpg,.jpeg" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(file.size>10*1024*1024){fail('Fichier limité à 10 Mo.');return}const result=await window.atelier.save({type:'attachment-add',id:p.id,revision:p.revision,confirmed:true,name:file.name,mime:file.type,data:await fileData(file)});if(result.error)fail(result.error);else refresh(await window.atelier.read())}}/></label>
  {!p.attachments?.length&&<p>Aucun fichier associé.</p>}{p.attachments?.filter(a=>a.kind!=='invoice').map(a=><div className="row" key={a.id}><span>{a.name}<small>{a.mime} · {(a.size/1024).toFixed(1)} Ko · {a.sha256.slice(0,12)}</small></span><button onClick={async()=>{try{if(await window.atelier.attachment(a.id))tell('Copie enregistrée.')}catch{fail('Fichier indisponible ou déjà présent dans ce dossier.')}}}>Enregistrer une copie</button></div>)}</section>
- <section><h2>Nomenclature (BOM)<span>Composants · {estimate((priced??p.lines).filter(l=>l.assembly!=='absent'))}</span></h2>
+ <section><h2>Nomenclature (BOM)<span>Mes composants · {estimate((priced??p.lines).filter(l=>l.assembly==='manuel'))}</span></h2>
  <BoardCount key={p.id} p={p} save={save}/>
  <p>Indiquez les quantités pour une carte. Le total inclut les pièces à monter, même si elles manquent en stock.</p>
  <div className="tools">{editable(p)&&<>{btn('line','Ajouter une ligne',true)}<Csv type="bom" label="Importer CSV" save={text=>save({type:'import',text,confirmed:true})}/></>}
