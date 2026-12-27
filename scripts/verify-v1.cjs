@@ -80,11 +80,13 @@ async function main(){
    const {parts}=migrated.snapshot()
    assert.deepEqual(parts.map(p=>[p.si,p.qty,p.held]),[[null,0,0],[1e-7,20,0],[4700,50,6]])
   }finally{migrated.close()}
-  assert.deepEqual(snapshot(file,9,before),before)
+  assert.deepEqual(snapshot(file,10,before),before)
  }
- const copies=fs.readdirSync(profile).filter(n=>n.includes('avant-v9'))
- assert.equal(copies.length,1)
- assert.deepEqual(snapshot(join(profile,copies[0]),6),before)
+ const copies=fs.readdirSync(profile).filter(n=>n.includes('avant-v'))
+ assert.equal(copies.length,4)
+ for(const n of [7,8,9,10]){
+  assert.deepEqual(snapshot(join(profile,copies.find(f=>f.includes('avant-v'+n+'-'))),n-1,before),before)
+ }
  console.log('Migration, sauvegarde et réouverture',Object.keys(before).length,'tables',Object.values(before).flat().length,'lignes conservées')
  await next('app')
  const win=BrowserWindow.getAllWindows()[0]

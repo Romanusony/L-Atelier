@@ -1,3 +1,8 @@
+import {Closing,type ClosingReport} from './Closing'
+import {Measurements} from './Measurements'
+import {Guide,type GuideData} from './Guide'
+import {Lots,type Lot} from './Lots'
+import {Production} from './Production'
 import {Legend} from './ComponentPreview'
 import {Actions,BoardCount,Expenses,ProjectTotal,type Finance,type Task} from './Planning'
 import {Price} from './Price'
@@ -14,7 +19,7 @@ import {searchOffers} from './search.mjs'
 const fields={lcsc:'Référence LCSC',name:'Description',category:'Catégorie',maker:'Fabricant',mpn:'Référence fabricant',footprint:'Boîtier',value:'Valeur',specs:'Caractéristiques',tier:'Gamme',prices:'Paliers · quantité:prix|quantité:prix',currency:'Devise',stock:'Stock fournisseur',datasheet:'Lien vers la fiche technique',url:'Lien fournisseur',source:'Source',date:'Date des prix et du stock'}
 export type Offer=Record<keyof typeof fields,string>&{synced:string}
 type Line={per_card:number|null,mpn:string,stock:number,consumed:number,missing:number,compatible:number,assembly:string,designators:string,footprint:string,component_value:string,manual_price:number,id:number,part_id:number|null,label:string,code:string,qty:number,reserved:number,free:number,price:number|null,currency:string,box:string,drawer:string,slot:string}
-export type Project=Finance&{created:string|null,progress:number,tasks:Task[],pcb?:{reference:string,fabrication:string},id:number,revision:number,name:string,kind:string,status:string,priority:string,start:string,due:string,notes:string,image:string,description:string,archived:number,active:number,completed_at:string,batch:string|null,attachments:{id:number,name:string,mime:string,size:number,sha256:string,kind:string}[],lines:Line[],movements:Data['history']}
+export type Project=Finance&GuideData&{built:number,reports:ClosingReport[],lots:Lot[],created:string|null,progress:number,tasks:Task[],pcb?:{reference:string,fabrication:string},id:number,revision:number,name:string,kind:string,status:string,priority:string,start:string,due:string,notes:string,image:string,description:string,archived:number,active:number,completed_at:string,batch:string|null,attachments:{id:number,name:string,mime:string,size:number,sha256:string,kind:string}[],lines:Line[],movements:Data['history']}
 const statuses=['Prévu','En cours','En pause','Terminé']
 const titles:Record<string,string>={project:'Fiche projet',line:'Composant de la BOM',archive:'Archivage et restauration',activate:'Activer ce projet ?',finish:'Terminer ce projet ?',drop:'Retirer cette ligne ?',assemble:'Confirmer la sortie de stock ?',undo:'Annuler cet assemblage ?',offer:'Nouvelle offre locale',offers:'Importer le catalogue ?',stock:'Ajouter au stock personnel',attach:'Ajouter à une BOM'}
 const options=(list:string[])=>list.map(s=><option key={s}>{s}</option>)
@@ -73,7 +78,9 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
   if(!p)return Promise.resolve(false)
   const project=p.id
   const result=queue.current.then(async()=>{
-   const current=(await window.atelier.read()).projects.find(r=>r.id===project)
+   // Les validations de stock doivent viser exactement la révision affichée.
+   const exact='type' in action&&['lot','lot-cancel','guide','close-project','reopen'].includes(String(action.type))
+   const current=exact?p:(await window.atelier.read()).projects.find(r=>r.id===project)
    const result=await window.atelier.save({...action,id:project,revision:current?.revision})
    if(result.error){fail(result.error);return false}
    fail('');refresh(await window.atelier.read());return true
@@ -81,7 +88,7 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
   queue.current=result.then(()=>{})
   return result
  }
- const editable=(r:Project)=>!r.archived&&!r.batch
+ const editable=(r:Project)=>!r.archived&&!r.batch&&!r.built&&!r.guide
  const targets=projects.filter(editable)
  const list=projects.filter(r=>Boolean(r.archived)===archived&&(!kind||kind===r.kind)&&(!status||status===r.status)&&[r.name,r.kind,r.description,r.notes].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
  function modal(name:string,item?:Line){fail('');pick(item?.part_id?'p:'+item.part_id:'');edit(item);open(name)}
@@ -115,7 +122,7 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
   const target=mode==='attach'?targets.find(t=>t.id===Number(f.project)):p
   const base={id:target?.id,revision:target?.revision,type:mode,confirmed:true,line:line?.id}
   try{
-   let action:unknown=base
+   let action:unknown=mode==='finish'?{...base,...f}:base
    if(mode==='project'){
     const file=form.get('photo') as File
     if(file.size>1e6){fail('Image limitée à 1 Mo.');return}
@@ -171,14 +178,18 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
  <div className="projectGrid">{list.map(r=><ProjectCard key={r.id} project={r} open={()=>select(r.id)}/>)}
  {!list.length&&<p>{projects.length?'Aucun projet pour ces filtres.':'Créez un projet pour préparer votre première nomenclature.'}</p>}</div></>
  :<><div className="tools"><button onClick={()=>{mark([]);select(0)}}><ArrowLeft/> Tous les projets</button>
- {!p.archived&&btn('project','Modifier')}{!p.archived&&!p.active&&!p.batch&&btn('activate','Activer le projet',true)}{p.active&&btn('finish','Terminer le projet',true)}{!p.active&&btn('archive',p.archived?'Restaurer':'Archiver')}</div>
+ {!p.archived&&btn('project','Modifier')}{!p.archived&&!p.active&&!p.batch&&!p.built&&!p.guide&&btn('activate','Activer le projet',true)}{!!p.active&&!p.built&&!p.guide&&btn('finish','Terminer le projet',true)}{!p.active&&btn('archive',p.archived?'Restaurer':'Archiver')}</div>
  <section className="summary">{p.image&&<img src={p.image} alt={p.name}/>}<div><h2>{p.name} · {p.costs.boards} carte(s)</h2>
  <strong>{p.kind} · {p.status} · Priorité {p.priority.toLowerCase()} {p.active&&' · Actif'} {p.batch&&' · Assemblé'}</strong>
  <small>Début {p.start||'—'} · Échéance {p.due||'—'}</small><p className="notes">{p.description}</p><p className="notes">{p.notes}</p></div>{report&&<ProjectTotal report={report}/>}</section>
+ {!p.archived&&!p.batch&&<Production key={'production-'+p.id} data={data} p={p} save={save}/>}
+ {!!p.archived&&!!p.guideLog.length&&<Guide data={data} p={p} save={save} now={0}/>}
+ {!!p.archived&&!!p.lots.length&&<section><Lots data={data} p={p} save={save} now={0}/></section>}
  <section><h2>Actions · {p.progress} %<button onClick={()=>navigate(7,p.id)}>PCB et fabrication</button></h2>
  <small>Création · {p.created||'Date inconnue'}</small><progress max="100" value={p.progress}/>
  <Actions key={p.id} p={p} save={save}/></section>
- <section><h2>Fichiers du projet</h2><label className="file"><FileUp/> Ajouter un fichier KiCad, STL, BOM ou document<input type="file" accept=".kicad_pro,.kicad_pcb,.kicad_sch,.stl,.step,.csv,.pdf,.png,.jpg,.jpeg" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(file.size>10*1024*1024){fail('Fichier limité à 10 Mo.');return}const result=await window.atelier.save({type:'attachment-add',id:p.id,revision:p.revision,confirmed:true,name:file.name,mime:file.type,data:await fileData(file)});if(result.error)fail(result.error);else refresh(await window.atelier.read())}}/></label>
+ <section><Measurements data={data} p={p} save={save}/></section>
+ <section><h2>Fichiers du projet</h2>{!p.archived&&<label className="file"><FileUp/> Ajouter un fichier KiCad, STL, BOM ou document<input type="file" accept=".kicad_pro,.kicad_pcb,.kicad_sch,.stl,.step,.csv,.pdf,.png,.jpg,.jpeg" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(file.size>10*1024*1024){fail('Fichier limité à 10 Mo.');return}const result=await window.atelier.save({type:'attachment-add',id:p.id,revision:p.revision,confirmed:true,name:file.name,mime:file.type,data:await fileData(file)});if(result.error)fail(result.error);else refresh(await window.atelier.read())}}/></label>}
  {!p.attachments?.length&&<p>Aucun fichier associé.</p>}{p.attachments?.filter(a=>a.kind!=='invoice').map(a=><div className="row" key={a.id}><span>{a.name}<small>{a.mime} · {(a.size/1024).toFixed(1)} Ko · {a.sha256.slice(0,12)}</small></span><button onClick={async()=>{try{if(await window.atelier.attachment(a.id))tell('Copie enregistrée.')}catch{fail('Fichier indisponible ou déjà présent dans ce dossier.')}}}>Enregistrer une copie</button></div>)}</section>
  <section><h2>Nomenclature (BOM)<span>Mes composants · {estimate((priced??p.lines).filter(l=>l.assembly==='manuel'))}</span></h2>
  <BoardCount key={p.id} p={p} save={save}/>
@@ -206,8 +217,9 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
  {!!l.manual_price&&!!part&&editable(p)&&<button onClick={()=>save({type:'price',line:l.id,price:''})}>Prix inventaire</button>}</div>
  {editable(p)&&<div className="icons"><button aria-label="Modifier la ligne" onClick={()=>modal('line',l)}><Pencil/></button><button aria-label="Retirer la ligne" onClick={()=>modal('drop',l)}><Trash2/></button></div>}</div>})}
  {!p.lines.length&&<p>Ajoutez des composants depuis le stock ou le catalogue. Le stock reste inchangé.</p>}
- {!p.archived&&!!p.lines.length&&<div className="tools">{p.batch?btn('undo','Annuler l’assemblage'):<>{!p.active&&p.lines.some(l=>l.assembly==='manuel')&&btn('assemble','Assembler',true)}</>}</div>}</section>
- {report&&<Expenses key={p.id} p={p} save={save} report={report}/>}
+ {!p.archived&&!p.built&&!p.guide&&!!p.lines.length&&<div className="tools">{p.batch?btn('undo','Annuler l’assemblage'):<>{!p.active&&p.lines.some(l=>l.assembly==='manuel')&&btn('assemble','Assembler',true)}</>}</div>}</section>
+ {report&&<Expenses key={'expenses-'+p.id} p={p} save={save} report={report}/>}
+ <Closing key={'closing-'+p.id} data={data} p={p} save={save}/>
  <section><h2>Mouvements du projet</h2>{p.movements.map(m=><div key={m.id} className="row">{m.name} · {m.reason} · {m.created_at} UTC<b>{m.delta}</b></div>)}{!p.movements.length&&<p>Aucun mouvement de stock pour ce projet.</p>}</section></>}
 
  {mode&&<dialog className={mode==='stock'?'partDialog':''} ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={e=>{e.preventDefault();if(!busy)modal('')}}>
@@ -239,6 +251,10 @@ export function Workshop({initial,data,catalog,refresh,navigate}:Props){
  <p>Confirmez vos droits d’utilisation. Les références identiques seront actualisées.</p></>}
  {mode==='archive'&&<p>{p?.archived?'Restaurer':'Archiver'} le projet « {p?.name} » ?</p>}
  {mode==='drop'&&<p>{line?.label} · {line?.qty} unités</p>}
+ {mode==='finish'&&<><label>Coût réel total facultatif<input name="cost" inputMode="decimal"/></label>
+ <label>Devise<input name="currency" defaultValue={p?.costs.currency} pattern="[A-Z]{3}" required/></label>
+ <label>Bilan<textarea name="notes" maxLength={4000}/></label>
+ <p>Pour conserver les pièces inutilisées sans débit, utilisez la section Fin de projet.</p></>}
  {['activate','finish','assemble','undo'].includes(mode)&&<>
  <p>{mode==='activate'?'Le projet devient actif et les composants sont réservés.':mode==='finish'?'Les composants utilisés seront déduits et le projet classé dans Projets terminés.':mode==='assemble'?'Les quantités suivantes seront déduites du stock.':mode==='undo'?'Les quantités seront réintégrées avec une contre-écriture.':'Le stock physique restera inchangé.'}</p>
  {p?.lines.filter(l=>l.assembly==='manuel').map(l=><div key={l.id} className="row">{l.label} · {place(l)}<b>× {l.qty}</b></div>)}</>}

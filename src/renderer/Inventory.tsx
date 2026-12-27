@@ -33,7 +33,7 @@ export function InventoryTools({data,list,filters,filter,alerts,toggle,view,swit
  <option value="">Emplacements</option><option value="0">Non rangés</option>{data.locations.map(l=><option key={l.id} value={l.id}>{place(l)}</option>)}</select>
  <select aria-label="Tri" value={filters.sort??'alpha'} onChange={e=>set({sort:e.target.value})}>
  {Object.entries({alpha:'Nom',value:'Valeur',qty:'Quantité',category:'Catégorie',added:'Ajout',modified:'Modification',location:'Emplacement',mpn:'Référence',tol:'Tolérance',volts:'Tension',mounting:'Format',footprint:'Boîtier'}).flatMap(([key,title])=>['','-'].map(sign=><option key={sign+key} value={sign+key}>{title} {sign?'↓':'↑'}</option>))}</select>
- <button aria-pressed={alerts} onClick={()=>toggle(!alerts)}><TriangleAlert/> Stock faible</button>
+ <button aria-pressed={alerts} onClick={()=>toggle(!alerts)}><TriangleAlert/> À réapprovisionner</button>
  {(alerts||Object.keys(filters).length>0)&&<button onClick={()=>{toggle(false);filter({})}}>Réinitialiser</button>}
  </div>
  <details className="extraFilters"><summary>Plage de valeurs et filtres techniques</summary><div className="tools">
@@ -63,7 +63,7 @@ export function PartList(props:Props){
  const cells:Record<string,React.ReactNode>={
  alpha:<button><img loading="lazy" src={partImage(p,data.categories)} alt=""/><span><strong>{p.name}</strong><small>{[p.mpn||p.lcsc||canonical(p.category),p.attributes.Couleur].filter(Boolean).join(' · ')}</small></span></button>,
  value:<em>{displayValue(p)||'—'}</em>,mounting:({smd:'CMS',tht:'Traversant'} as Record<string,string>)[p.mounting]||mountings[p.mounting],
- qty:<b className={p.qty-p.held<=p.threshold?'alert':''}>{p.qty}{p.held>0&&<small>{p.qty-p.held} libres</small>}</b>,
+ qty:<b className={p.alert?'alert':'normalStock'}>{p.qty}{p.held>0&&<small>{p.qty-p.held} libres</small>}</b>,
  price:<Price key={p.edit_version} value={p.unit_micros} currency={p.currency} qty={p.qty} save={price=>props.save({type:'edit',id:p.id,previous:p,price})}/>,
  location:<code>{place(p)}</code>,tol:p.attributes.Tolérance,volts:p.attributes['Tension maximale'],footprint:p.footprint}
  return <tr className="partItem" key={p.id} aria-selected={current===p} onClick={()=>select(p.id)}>{visible.map(([k])=><td key={k}>{cells[k]||'—'}</td>)}</tr>
@@ -81,7 +81,7 @@ function Grouped({data,list,current,select,view}:Props){
  <span><strong>{p.name}</strong><em>{displayValue(p)}</em><small>{[p.mpn,p.lcsc,p.attributes.Tolérance,p.attributes.Couleur,canonical(p.category)].filter(Boolean).join(' · ')}</small></span>
  <span>{mountings[p.mounting]}{p.footprint&&<small>{p.footprint}</small>}</span>
  <span className={p.location?'':'unplaced'}>{place(p)}</span>
- <b className={p.qty-p.held<=p.threshold?'alert':''}>{p.qty}</b></button>
+ <b className={p.alert?'alert':'normalStock'}>{p.qty}</b></button>
  if(!list.length)return <section>Aucun composant à afficher.</section>
  if(view==='cards')return <div className="gallery">{list.map(item)}</div>
  return <div>{[null,...data.locations.map(l=>l.id)].map(id=>{

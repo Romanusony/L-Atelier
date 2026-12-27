@@ -1,3 +1,13 @@
+# L’Atelier 1.3.0 · Achats et montage à l’établi
+
+Installateur Windows x64 · Atelier-1.3.0-x64.exe
+
+Le Registre compact ajoute les achats locaux, les alertes par projet en cours, le nombre de cartes réalisables et la simulation des réceptions. Les lots partiels et le montage guidé enregistrent les consommations après confirmation. La clôture conserve les documents et un bilan du projet.
+
+Le plan gère plusieurs cases par référence. Les étiquettes QR, la douchette en mode clavier, les kits, les mesures électriques, la documentation technique, les statistiques, les équivalences et la revue des doublons fonctionnent hors ligne. La vue du courant est illustrative. Le mode sombre est renforcé. Les raccourcis figurent dans Paramètres.
+
+Sauvegardez la base avant la mise à jour. La migration 010 crée une copie avant chaque changement de schéma sur une base existante. La 1.2.1 ne peut pas ouvrir le schéma 010. Les sauvegardes périodiques, de démarrage et de fermeture sont à activer dans Paramètres. Aucun envoi automatique des données.
+
 # L’Atelier 1.2.1 · Fiches projets et budget
 
 Installateur Windows x64 · Atelier-1.2.1-x64.exe

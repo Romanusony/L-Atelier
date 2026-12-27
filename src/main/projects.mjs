@@ -1,3 +1,6 @@
+import {reports,closeProject} from './closing.mjs'
+import {guided,guideAction} from './guide.mjs'
+import {lots,lotAction,withdraw} from './lots.mjs'
 import {invoiceKeys} from './budget.mjs'
 import {assemblyFiles} from './assembly.mjs'
 import {checkGerber,classify,decode,layer,records} from './imports.mjs'
@@ -42,7 +45,7 @@ export function exportBom(lines){
  return '\uFEFF'+columns.join(';')+'\r\n'+lines.map(l=>[l.label,l.code||l.lcsc,l.mpn,l.per_card??l.qty,l.price==null?'':l.price/1e6,l.currency,l.designators,l.component_value,l.footprint].map(cell).join(';')).join('\r\n')
 }
 function lines(db,id){
- return db.prepare(`SELECT b.*,p.unit_micros inventoryPrice,p.currency inventoryCurrency,o.payload offer,pr.archived,pr.batch,a.qty stock,coalesce((SELECT -sum(delta) FROM movement WHERE project_id=b.project_id AND part_id=b.part_id),0) consumed,coalesce(nullif(p.mpn,''),b.reference) mpn,p.lcsc,p.name,coalesce(a.qty-a.held,0) free,
+ return db.prepare(`SELECT b.*,p.unit_micros inventoryPrice,p.currency inventoryCurrency,pr.built,o.payload offer,pr.archived,pr.batch,a.qty stock,coalesce((SELECT -sum(delta) FROM movement WHERE project_id=b.project_id AND part_id=b.part_id),0) consumed,coalesce(nullif(p.mpn,''),b.reference) mpn,p.lcsc,p.name,coalesce(a.qty-a.held,0) free,
   l.box,l.drawer,l.slot FROM bom b JOIN project pr ON pr.id=b.project_id LEFT JOIN offer o ON o.code=b.code LEFT JOIN part p ON p.id=b.part_id
   LEFT JOIN available a ON a.id=p.id LEFT JOIN primary_bin x ON x.part_id=p.id
   LEFT JOIN location l ON l.id=x.location_id WHERE b.project_id=? ORDER BY b.id`).all(id).map(({inventoryPrice,inventoryCurrency,offer,archived,batch,...l})=>{
@@ -54,7 +57,7 @@ function lines(db,id){
      if(l.price!=null)l.currency=source.currency
     }
    }
-   return {...l,missing:l.assembly!=='manuel'?0:Math.max(0,l.qty-l.reserved-l.free)}
+   return {...l,missing:l.assembly!=='manuel'?0:Math.max(0,l.qty-(l.per_card??0)*l.built-l.reserved-l.free)}
   })
 }
 function freezePrices(db,rows){
@@ -80,7 +83,7 @@ export function workspace(db){
  return {
   offers:db.prepare('SELECT * FROM offer ORDER BY code').all().map(r=>({...JSON.parse(r.payload),synced:r.synced})),
   projects:db.prepare('SELECT * FROM project ORDER BY id DESC').all().map(p=>({...p,
-   ...taskSummary(db,p),costs:JSON.parse(p.costs),
+   ...taskSummary(db,p),...guided(db,p.id),reports:reports(db,p.id),lots:lots(db,p.id),costs:JSON.parse(p.costs),
    invoices:db.prepare('SELECT * FROM invoice WHERE project_id=? ORDER BY issued DESC,id DESC').all(p.id).map(i=>({...i,covers:invoiceKeys(JSON.parse(i.covers))})),
    pcb:db.prepare('SELECT * FROM pcb WHERE project_id=?').get(p.id),
    attachments:db.prepare('SELECT id,name,mime,size,sha256,kind FROM attachment WHERE project_id=? ORDER BY id').all(p.id),lines:lines(db,p.id),
@@ -116,17 +119,30 @@ export function projectAction(db,a){
   check(image===''||/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(clean(image,1_500_000)),'Image invalide')
   const values=[clean(name,150,true),clean(kind,150,true),clean(description,5000),status,priority,start,due,clean(notes,10000),image]
   if(!id)return run('INSERT INTO project(name,kind,description,status,priority,start,due,notes,image) VALUES(?,?,?,?,?,?,?,?,?)',...values).lastInsertRowid
+  if(status==='Terminé')check(!one('SELECT 1 FROM guide WHERE project_id=?',id),'Terminez le montage guidé')
+  if(status==='Terminé')check(!one('SELECT id FROM project WHERE id=? AND built>0',id),'Utilisez le bilan du projet')
   if(status==='Terminé')run('UPDATE bom SET reserved=0 WHERE project_id=?',id)
   check(run('UPDATE project SET name=?,kind=?,description=?,status=?,priority=?,start=?,due=?,notes=?,image=?,revision=revision+1 WHERE id=? AND revision=? AND archived=0',...values,id,a.revision).changes,'Fiche modifiée')
   return id
  }
  const p=one('SELECT * FROM project WHERE id=?',id)
  check(p&&p.revision===a.revision,'Projet modifié, rouvrez la fiche')
+ if(one('SELECT 1 FROM guide WHERE project_id=?',id))check(['guide','task','invoice','attachment-add','pcb','price'].includes(a.type),'Terminez ou abandonnez le montage guidé')
+ if(a.type==='close-project'||a.type==='reopen'){
+  const rows=lines(db,id)
+  if(a.type==='close-project')freezePrices(db,rows)
+  return closeProject(db,p,rows,a)
+ }
+ if(p.built)check(!['activate','finish','assemble','reserve','line','drop','import','assembly','price'].includes(a.type),'Des lots existent. Utilisez les commandes de lot ou le bilan.')
+ if(a.type==='start-planning'){
+  check(!p.archived&&!p.batch&&['Prévu','En pause'].includes(p.status)&&a.confirmed===true)
+  run("UPDATE project SET status='En cours',revision=revision+1 WHERE id=?",id)
+  return id
+ }
  if(a.type==='activate'||a.type==='finish'){
   check(a.confirmed===true&&!p.archived&&!p.batch&&(a.type==='finish'?p.active:!p.active),'Action non confirmée ou projet déjà traité')
   const projectLines=lines(db,id).filter(l=>l.assembly==='manuel')
   check(lines(db,id).length,'BOM vide')
-  const journal=(part,bin,qty,reason,key)=>run('INSERT INTO movement(part_id,location_id,delta,reason,project_id,operation_key) VALUES(?,?,?,?,?,?)',part,bin,qty,reason,id,key)
   if(a.type==='activate'){
    for(const l of projectLines){const available=one('SELECT qty-held free FROM available WHERE id=?',l.part_id);check(available&&available.free+l.reserved>=l.qty,'Stock disponible insuffisant ou référence à associer')}
    run("UPDATE bom SET reserved=qty WHERE assembly='manuel' AND project_id=?",id)
@@ -134,13 +150,18 @@ export function projectAction(db,a){
   }else{
    freezePrices(db,lines(db,id))
    const batch=projectLines.length?randomUUID():null
-   for(const l of projectLines){const available=one('SELECT qty-held free FROM available WHERE id=?',l.part_id);check(available&&available.free+l.reserved>=l.qty,'Stock disponible insuffisant ou référence à associer');run('UPDATE bom SET reserved=0 WHERE id=?',l.id);journal(l.part_id,one('SELECT location_id FROM primary_bin WHERE part_id=?',l.part_id).location_id,-l.qty,'Projet terminé',batch+':'+l.id)}
-   run("UPDATE project SET active=0,status='Terminé',archived=1,batch=?,completed_at=CURRENT_TIMESTAMP,revision=revision+1 WHERE id=?",batch,id)
+   for(const l of projectLines){const available=one('SELECT qty-held free FROM available WHERE id=?',l.part_id);check(available&&available.free+l.reserved>=l.qty,'Stock disponible insuffisant ou référence à associer');run('UPDATE bom SET reserved=0 WHERE id=?',l.id);withdraw(db,l.part_id,l.qty,'Projet terminé',id,batch+':'+l.id)}
+   run('UPDATE project SET batch=? WHERE id=?',batch,id)
+   closeProject(db,{...p,batch},lines(db,id),{cost:'',currency:JSON.parse(p.costs).currency,notes:'',...a})
   }
   return id
  }
+ if(a.type==='archive'&&p.archived&&one('SELECT id FROM closing WHERE project_id=? AND reopened_at IS NULL',id))
+  return closeProject(db,p,lines(db,id),{...a,type:'reopen'})
  run('UPDATE project SET revision=revision+1 WHERE id=?',id)
  const list=lines(db,id)
+ if(a.type==='guide')return guideAction(db,a,p,list)
+ if(['lot','lot-cancel'].includes(a.type))return lotAction(db,a,p,list)
  const held=list.some(l=>l.reserved)
  if(a.type==='archive'){
   check(a.confirmed===true&&!p.active)
@@ -209,7 +230,7 @@ export function projectAction(db,a){
      run('UPDATE bom SET reserved=qty WHERE id=?',l.id)
     }else{
      run('UPDATE bom SET reserved=0 WHERE id=?',l.id)
-     journal(l.part_id,one('SELECT location_id FROM primary_bin WHERE part_id=?',l.part_id).location_id,-l.qty,'Assemblage',batch+':'+l.id)
+     withdraw(db,l.part_id,l.qty,'Assemblage',id,batch+':'+l.id)
     }
    }
    if(a.type==='assemble')run('UPDATE project SET batch=? WHERE id=?',batch,id)

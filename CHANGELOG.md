@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 1.3.0 · Achats et montage à l’établi
+
+- Besoins groupés, marge, historique des prix, réception transactionnelle, alertes ciblées et simulation des cartes réalisables.
+- Montage guidé avec reprise, lots partiels réversibles, bilan et réouverture des projets.
+- QR locaux, douchette clavier, inventaire physique, plan multi-emplacement, kits et statistiques.
+- Mesures et documents techniques locaux, revue des doublons, équivalences soumises à confirmation et tracé PCB illustratif.
+- Sauvegardes automatiques facultatives, contrôles d’intégrité et migration 010 précédée d’une copie à chaque étape. Contraste sombre amélioré et neuf raccourcis. [Guide](docs/atelier.md).
+
 ## 1.2.1 · Fiches projets et budget
 
 Fiches projets avec statut et avancement. Le total additionne les composants en montage manuel, les coûts JLCPCB et les éventuels frais divers. Les anciennes factures JLCPCB ne masquent plus les pièces manuelles.

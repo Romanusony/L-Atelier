@@ -1,7 +1,9 @@
 const {app,BrowserWindow}=require('electron')
 const {mkdtempSync}=require('node:fs')
 const {join}=require('node:path')
-app.setPath('userData',mkdtempSync(join(app.getPath('temp'),'atelier-demo-')))
+app.disableHardwareAcceleration()
+require('node:fs').mkdirSync('.tmp',{recursive:true})
+app.setPath('userData',mkdtempSync(join(require('node:path').resolve('.tmp'),'atelier-demo-')))
 process.argv.push('--demo')
 async function scenario(){
  const pause=()=>new Promise(resolve=>setTimeout(resolve,130))

@@ -106,7 +106,7 @@ test('Migration 002 conservatrice avec copie SQLite lisible',t=>{
  const db=openStore(path)
  assert.equal(db.snapshot().projects[0].lines[0].qty,4)
  db.close()
- const copy=new DatabaseSync(join(dir,readdirSync(dir).find(n=>n.includes('avant-v9'))),{readOnly:true})
+ const copy=new DatabaseSync(join(dir,readdirSync(dir).find(n=>n.includes('avant-v3-'))),{readOnly:true})
  assert.equal(copy.prepare('PRAGMA user_version').get().user_version,2)
  assert.equal(copy.prepare('SELECT name FROM project').get().name,'Ancien')
  copy.close()

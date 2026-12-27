@@ -1,8 +1,7 @@
-import {copyFile,readFile,mkdtemp,rename,rm} from 'node:fs/promises'
-import {existsSync,createWriteStream} from 'node:fs'
+import {copyFile,mkdtemp,rename,rm} from 'node:fs/promises'
+import {existsSync,createReadStream,createWriteStream} from 'node:fs'
 import {pipeline} from 'node:stream/promises'
 import {join,basename,resolve} from 'node:path'
-import {openStore} from './store.mjs'
 import {spawn} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {DatabaseSync} from 'node:sqlite'
@@ -14,13 +13,26 @@ export async function backupDatabase(userData,target){
  try{
   const db=new DatabaseSync(source,{readOnly:true})
   try{db.prepare('VACUUM INTO ?').run(join(stage,'atelier.sqlite'))}finally{db.close()}
+  const copy=join(stage,'atelier.sqlite')
+  integrity(copy)
   await new Promise((resolve,reject)=>{
    const p=spawn('tar',['-a','-c','-f',target,'-C',stage,'atelier.sqlite'],{windowsHide:true})
    p.on('error',reject);p.on('close',code=>code?reject(Error('Archive impossible')):resolve())
   })
+  const hash=createHash('sha256')
+  for await(const chunk of createReadStream(copy))hash.update(chunk)
+  const expected=hash.digest('hex')
+  const extracted=createHash('sha256')
+  const proc=spawn('tar',['-xOf',target,'atelier.sqlite'],{windowsHide:true,stdio:['ignore','pipe','ignore']})
+  await Promise.all([pipeline(proc.stdout,extracted),new Promise((resolve,reject)=>{
+   proc.on('error',reject);proc.on('close',code=>code?reject(Error('Archive illisible')):resolve())
+  })])
+  if(extracted.digest('hex')!==expected)throw Error('Copie non conforme')
  }finally{await rm(stage,{recursive:true,force:true})}
- const bytes=await readFile(target)
- return {path:target,name:basename(target),size:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')}
+ let size=0
+ const digest=createHash('sha256')
+ for await(const chunk of createReadStream(target)){size+=chunk.length;digest.update(chunk)}
+ return {path:target,name:basename(target),size,sha256:digest.digest('hex')}
 }
 export async function restoreDatabase(userData,archive){
  const staging=await mkdtemp(join(userData,'.restauration-'))
@@ -37,16 +49,20 @@ async function restoreStaged(staging,archive,current){
    p.on('error',reject);p.on('close',code=>code?reject(Error('Archive invalide')):resolve())
   })
  ])
- const check=new DatabaseSync(restored,{readOnly:true})
- try{
-  if(!check.prepare('PRAGMA user_version').get().user_version)throw Error('Archive étrangère à L’Atelier')
-  if(check.prepare('PRAGMA integrity_check').get().integrity_check!=='ok')throw Error('Intégrité SQLite incorrecte')
-  if(check.prepare('PRAGMA foreign_key_check').all().length)throw Error('Références SQLite incorrectes')
- }finally{check.close()}
+ integrity(restored)
+ const {openStore}=await import('./store.mjs')
  const candidate=openStore(restored)
  try{candidate.snapshot()}finally{candidate.close()}
  const backup=current+'.avant-restauration-'+Date.now()
  if(existsSync(current))await copyFile(current,backup)
  await rename(restored,current)
  return {backup}
+}
+function integrity(restored){
+ const check=new DatabaseSync(restored,{readOnly:true})
+ try{
+  if(!check.prepare('PRAGMA user_version').get().user_version)throw Error('Archive étrangère à L’Atelier')
+  if(check.prepare('PRAGMA integrity_check').get().integrity_check!=='ok')throw Error('Intégrité SQLite incorrecte')
+  if(check.prepare('PRAGMA foreign_key_check').all().length)throw Error('Références SQLite incorrectes')
+ }finally{check.close()}
 }

@@ -98,11 +98,11 @@ export function inventory(parts,{query='',category,mounting,location,sort,min,ma
  const volts=voltage?parseSI(/^\d+([.,]\d+)?$/.test(voltage)?voltage+'V':voltage,'V').value:null
  const same=(field,q)=>!q||normalize(field??'')===normalize(q)
  const rows=parts.filter(p=>(!cat||canonical(p.category)===cat)&&
-  (mounting===undefined||mounting===p.mounting)&&(location===undefined||location===p.location)&&
+  (mounting===undefined||mounting===p.mounting)&&(location===undefined||location===p.location||p.bins?.some(b=>b.id===location))&&
   (!(min||max)||(p.dimension===unit&&p.si!=null&&(min&&excludeMin?p.si>from:p.si>=from)&&(max&&excludeMax?p.si<to:p.si<=to)))&&
   same(p.footprint,footprint)&&same(p.attributes?.Tolérance,tolerance)&&same(p.attributes?.Couleur,color)&&
   (volts===null||p.electrical?.['Tension maximale']===volts)&&
-  (!available||p.qty-p.held>0)&&(!low||p.qty-p.held<=p.threshold)&&
+  (!available||p.qty-p.held>0)&&(!low||p.alert)&&
   (!query.trim()|| (exact.length?(exact.some(m=>m.unit===p.dimension&&m.value===p.si)||[p.mpn,p.lcsc,p.footprint,p.name].some(v=>v&&v.trim()===query.trim())):
   matches([p.name,p.mpn,p.lcsc,p.category,p.maker,p.value,p.specs,p.footprint,p.notes,...Object.values(p.attributes??{}),place(p)].join(' '),words))))
  if(!sort)return rows

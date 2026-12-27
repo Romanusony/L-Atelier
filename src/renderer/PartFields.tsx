@@ -20,7 +20,7 @@ export function partValues(form:FormData){
  }
  withUnit(values,attributes)
  if(primary[values.category])values.value=attributes[primary[values.category][0]]||''
- return {...values,attributes,threshold:Number(values.threshold),qty:Number(values.qty||0)}
+ return {...values,attributes,inherit:!values.threshold,threshold:Number(values.threshold),qty:Number(values.qty||0)}
 }
 
 function Photo({initial,fallback,field}:{initial?:string|null,fallback:string,field:string}){
@@ -106,7 +106,7 @@ export function PartFields({data,part,offer}:{data:Data,part?:Part,offer?:Offer}
  <details open={!!part}><summary>Référence LCSC, seuil, valeur et caractéristiques · Prix</summary>
  <div className="fields">
  <label>Référence LCSC<input name="lcsc" maxLength={150} defaultValue={initial?.lcsc??''}/></label>
- <label>Seuil d’alerte<input name="threshold" type="number" min="0" max="1000000000" defaultValue={part?.threshold??0}/></label>
+ <label>Seuil d’alerte<input name="threshold" type="number" min="0" max="1000000000" placeholder={'Défaut · '+(data.preferences.threshold??0)} defaultValue={!part||part.inherit_threshold?'':part.threshold}/></label>
  {!primary[category]&&<label>Valeur<input name="value" defaultValue={initial?.value??''} maxLength={150}/></label>}
  <label>Caractéristiques<input name="specs" maxLength={1000} defaultValue={initial?.specs??''}/></label>
  <label>Prix unitaire<input name="price" defaultValue={part?.unit_micros==null?'':part.unit_micros/1e6}/></label>

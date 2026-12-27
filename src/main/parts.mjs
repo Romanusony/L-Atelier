@@ -19,7 +19,7 @@ export function transfer(db,id,from,to,qty){
  write.run(id,to,qty,'Transfert depuis '+label(from),randomUUID())
  write.run(id,from,-qty,'Transfert vers '+label(to),randomUUID())
 }
-function image(value){
+export function image(value){
  if(!value)return ''
  requireValid(typeof value==='string'&&value.length<=1400000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(value),'Image locale invalide')
  const bytes=Buffer.from(value.split(',')[1],'base64')

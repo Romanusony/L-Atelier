@@ -13,7 +13,8 @@ import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {openStore} from './store.mjs'
 import {seed} from './demo.mjs'
-import {backupDatabase,restoreDatabase} from './backup.mjs'
+import {automatic} from './automatic.mjs'
+import {restoreDatabase} from './backup.mjs'
 
 delete process.env.ATELIER_GITHUB_TOKEN
 const demo=process.argv.includes('--demo')
@@ -33,6 +34,12 @@ const win=new BrowserWindow({titleBarStyle:'hidden',titleBarOverlay:{color:'#f9f
   backgroundColor:'#f6f3eb',autoHideMenuBar:true,
   webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,
     preload:fileURLToPath(new URL('../preload/index.cjs',import.meta.url))}})
+const backups=demo?null:automatic(app.getPath('userData'),()=>db?.preference('backup'),state=>{
+ if(!win.isDestroyed())win.webContents.send('backup-done',state)
+})
+backups?.schedule()
+backups?.run('start')
+ipcMain.handle('backup-status',e=>{check(e);return backups?.status()})
 win.removeMenu()
 win.webContents.on('will-navigate',e=>e.preventDefault())
 win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
@@ -42,9 +49,15 @@ function check(e){
 ipcMain.handle('read',e=>{check(e);return {...db.snapshot(true),demo}})
 ipcMain.handle('save',(e,action)=>{
   check(e)
-  try{return {id:db.change(action)}}
+  try{
+    const id=db.change(action)
+    if(action.type==='preference'&&action.key==='backup')backups?.schedule()
+    return {id}
+  }
   catch(err){return {error:err instanceof RangeError && !err.code?err.message:err.message.includes('Stock réservé')?'Stock réservé par un projet.':err.message.includes('Stock insuffisant')?'Stock insuffisant pour cette sortie.':'Enregistrement impossible. Vérifiez les champs.'}}
 })
+ipcMain.handle('statistics',(e,from,to)=>{check(e);return db.statistics(from,to)})
+ipcMain.handle('reading-photo',(e,id)=>{check(e);return db.readingPhoto(id)})
 ipcMain.handle('catalog-file',async e=>{
   check(e)
   const result=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'Catalogue local',extensions:['sqlite','db']}]})
@@ -74,9 +87,9 @@ ipcMain.handle('open-invoice',async(e,id)=>{
  temporaryPDFs.push(path)
  if(await shell.openPath(path))throw Error('Lecteur PDF indisponible')
 })
-ipcMain.handle('attachment',async(e,id)=>{
+ipcMain.handle('attachment',async(e,id,technical)=>{
  check(e)
- const file=db.attachment(id)
+ const file=technical===true?db.technical(id):db.attachment(id)
  if(!file?.data||createHash('sha256').update(file.data).digest('hex')!==file.sha256)throw Error('Document indisponible')
  const result=await dialog.showOpenDialog(win,{properties:['openDirectory','createDirectory']})
  if(result.canceled)return null
@@ -110,12 +123,14 @@ ipcMain.handle('official',(e,url)=>{
  check(e)
  return shell.openExternal(official(url))
 })
-ipcMain.handle('backup',async e=>{check(e);if(demo)return null;const result=await dialog.showSaveDialog(win,{defaultPath:join(app.getPath('userData'),'atelier-sauvegarde.tar.gz'),filters:[{name:'Archive L’Atelier',extensions:['gz','tgz']} ]});if(result.canceled)return null;return backupDatabase(app.getPath('userData'),result.filePath)})
+ipcMain.handle('backup',async e=>{check(e);if(demo)return null;const result=await dialog.showSaveDialog(win,{defaultPath:join(app.getPath('userData'),'atelier-sauvegarde.tar.gz'),filters:[{name:'Archive L’Atelier',extensions:['gz','tgz']} ]});if(result.canceled)return null;return backups.manual(result.filePath)})
 ipcMain.handle('restore',async e=>{check(e);if(demo)return null;const result=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'Archive L’Atelier',extensions:['gz','tgz']} ]});if(result.canceled)return null;if(!db)throw Error('Restauration en cours')
+ return backups.enqueue(async()=>{
  db.close()
  db=null
  try{return await restoreDatabase(app.getPath('userData'),result.filePaths[0])}
- finally{db=openStore(join(app.getPath('userData'),'atelier.sqlite'))}
+ finally{db=openStore(join(app.getPath('userData'),'atelier.sqlite'));backups.schedule()}
+ })
 })
 const installed=app.isPackaged&&process.platform==='win32'&&!demo
 const updater=installed?(await import('electron-updater')).default:null
@@ -132,6 +147,8 @@ if(installed){
  setInterval(()=>update('scheduled'),12*3600_000).unref()
 }
 app.on('window-all-closed',async()=>{
+ backups?.stop()
+ await backups?.run('close')
  await update('closing')
  app.quit()
 })

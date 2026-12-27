@@ -62,7 +62,7 @@ export function Actions({p,save}:Props){
 
 export function BoardCount({p,save}:Props){
  const legacy=p.lines.some(l=>l.per_card==null)
- const locked=!!(p.batch||p.archived)
+ const locked=!!(p.batch||p.archived||p.built||p.guide)
  return <div className="boardCount">
  <label>Nombre de cartes<input name="boards" type="number" min="1" max="999999999" step="1" disabled={locked||legacy} defaultValue={p.costs.boards}
  onChange={async e=>{

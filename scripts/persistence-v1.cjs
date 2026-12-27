@@ -32,7 +32,9 @@ if(!process.versions.electron){
     ...['gerber','placement','bom'].map((role,i)=>({type:'attachment-add',id:1,revision:i+1,role,confirmed:true,name:['face.gbr','pose.pos','liste.csv'][i],data:Buffer.from(['%MOMM*%M02*','Fictif','nom,quantite\nTest,2'][i]).toString('base64')}))
    ])assert.equal((await invoke('save('+JSON.stringify(action)+')')).error,undefined)
    assert.ok((await invoke('exportInventory()')).includes('4,7 kΩ'))
+   assert.equal((await invoke("save({type:'preference',key:'backup',value:{start:true,close:true,keep:2,minutes:0}})")).error,undefined)
    assert.ok((await invoke('backup()')).size)
+   assert.equal((await invoke('backupStatus()')).last.name,'test.tar.gz')
    assert.equal((await invoke("save({type:'move',id:1,delta:1,reason:'Essai'})")).id,1)
    assert.equal((await invoke('read()')).parts[1].qty,51)
    assert.ok((await invoke('restore()')).backup)
@@ -49,6 +51,10 @@ if(!process.versions.electron){
    const invoice={type:'invoice',id:1,revision:project.revision,name:'fictif.pdf',data,number:'TEST',price:'12,30',currency:'EUR',issued:'2026-01-01',covers:['pcb'],confirmed:true}
    assert.equal((await invoke('save('+JSON.stringify(invoice)+')')).error,undefined)
   }else{
+   const archives=()=>require('node:fs').readdirSync(join(profile,'sauvegardes')).filter(s=>s.startsWith('auto-'))
+   const limit=Date.now()+15000
+   while(archives().length<2&&Date.now()<limit)await new Promise(r=>setTimeout(r,150))
+   assert.equal(archives().length,2,'Archives de fermeture puis de démarrage')
    assert.equal(project.invoices[0].amount,12300000)
    const {shell}=require('electron')
    let opened=false

@@ -1,3 +1,4 @@
+import {Circuit} from './Circuit'
 import {Csv} from './Csv'
 import {useState} from 'react'
 import type {Panel} from './Register'
@@ -35,5 +36,5 @@ export function Board({data,save,navigate,initial}:Panel&{initial:number}){
  {p.attachments.filter(f=>f.kind!=='project'&&f.kind!=='invoice').map(f=><div className="row" key={f.id}>{f.name}<small>{files[f.kind as keyof typeof files]?.[0]}</small></div>)}
  <button className="primary" disabled={!p.pcb||!p.attachments.some(f=>f.kind==='gerber')} onClick={async()=>{
  try{const dir=await window.atelier.fabrication(p.id);if(dir)tell(typeof dir==='string'?'Dossier créé · '+dir:dir.error)}catch{tell('Impossible de préparer les fichiers. Vérifiez le dossier de destination.')}
- }}>Préparer un dossier local</button>{msg&&<p>{msg}</p>}</section></div>
+ }}>Préparer un dossier local</button>{msg&&<p>{msg}</p>}</section><Circuit p={p} data={data}/></div>
 }

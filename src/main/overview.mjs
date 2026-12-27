@@ -1,3 +1,4 @@
+import {ongoing} from './capacity.mjs'
 import {inventory,place} from './components.mjs'
 
 const fold=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
@@ -18,11 +19,11 @@ export function dashboard({parts,projects}){
   references:parts.filter(p=>p.qty>0).length,
   total:parts.reduce((sum,p)=>sum+p.qty,0),
   low:inventory(parts,{low:true}),
-  ongoing:active.filter(p=>p.status==='En cours'),
+  ongoing:active.filter(ongoing),
   tasks:active.flatMap(p=>p.tasks.filter(t=>!t.done)),
   latest:parts.slice(0,5),
   unplaced:parts.filter(p=>!p.location),
-  used:new Set(parts.map(p=>p.location).filter(Boolean)).size,
+  used:new Set(parts.flatMap(p=>p.bins?.length?p.bins.filter(b=>b.box||b.drawer||b.slot).map(b=>b.id):[p.location]).filter(Boolean)).size,
   pcb:active.filter(p=>p.pcb)
  }
 }

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><title>L’Atelier · Intégration au Registre</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'">
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px "Segoe UI",sans-serif;--bg:#f9f8f2;--ink:#252622;--paper:#fffefa;--line:#d5d3c8;--accent:#a53923;--tint:#f5e5db;--note:#64625c;background:var(--bg);color:var(--ink)}
+body.dark{--bg:#171b1d;--ink:#fff8ec;--paper:#23282c;--line:#596064;--accent:#ffac8c;--tint:#4c3027;--note:#ccc9c0}
+header,nav,.bar,footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{background:#242729;color:#fffefa;padding:12px 4%;font-size:14px}
+nav,main{max-width:1450px;margin:auto;padding:20px 4%}nav{border-bottom:1px solid var(--line);font-weight:500;gap:24px}
+nav img{width:36px}nav strong{font-size:21px;margin-right:2%}
+button,span{padding:10px 15px;border-radius:12px;font:inherit;border:1px solid var(--line);color:inherit;background:var(--paper)}
+button{cursor:pointer;background:transparent}button[aria-pressed=true]{color:#252622;background:#f9f8f2}em{font-style:normal;color:var(--accent);background:var(--tint);padding:11px 15px;border-radius:10px}
+h1,h2,h3{font:normal 36px Georgia;margin:8px 0 16px}h2{font-size:25px}h3{font-size:21px}
+small,p,footer{color:var(--note)}small{display:block;font-size:14px}small{margin-top:5px}
+.bar{margin-bottom:20px}.bar h1,header b,footer b{margin-right:auto}
+section{border-top:4px solid;padding:18px 0;min-width:0}aside{border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:16px;background:var(--paper);padding:22px}
+article{display:grid;grid-template-columns: minmax(0,1.9fr) minmax(290px,1fr);gap:24px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:14px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;font-weight:500}th:first-child,td:first-child{text-align:left}td img{vertical-align:middle;width:50px;margin-right:10px}td b{color:var(--accent);font-size:19px}
+.primary{display:block;background:#a53923;color:white;border:0;text-align:center;font-weight:600}
+figure{margin:0;background:var(--tint);border-radius:14px;text-align:center}figure img{height:110px}
+progress{width:100%;accent-color:var(--accent)}footer{border-top:1px solid var(--line);padding-top:18px;margin-top:30px}
+.B article{grid-template-columns:1fr 1.3fr}.B figure img{height:185px}.B aside{font-size:19px}.B .bar span:not(.primary),.B .minor{display:none}.B aside .bar span{display:block;padding:18px}
+@media(max-width:900px){article,.B article{grid-template-columns:1fr}section{overflow:auto}}
+</style>
+<header><b>Maquette · Données fictives</b><button aria-pressed="true" onclick="choose(false)">A · Registre compact</button><button onclick="choose(true)">B · Priorité à l’établi</button><button onclick="document.body.classList.toggle('dark')">Clair / sombre</button></header>
+<nav><img src="../../public/atelier.svg" alt=""><strong>L’Atelier</strong> Accueil　 Inventaire　 Rangements　 Projets　 <em>Achats</em>　 Kits　 Statistiques　 Outils　 Paramètres</nav>
+<main><div class="bar"><h1>Préparer les cartes</h1><span>Marge　10 %</span><span>Exporter en CSV</span></div>
+<article><section><h2>Achats groupés</h2><p>2 projets en cours · Composants à monter à l’atelier</p>
+<table><thead><tr><th>Composant</th><th class="minor">Besoin</th><th class="minor">Réservé</th><th>Libre</th><th>À commander</th></tr></thead>
+<tbody><tr><td><img src="v1-parts/0.svg" alt="">4,7 kΩ</td><td class="minor">20</td><td class="minor">12</td><td>0</td><td><b>10</b></td></tr>
+<tr><td><img src="v1-parts/2.svg" alt="">100 nF</td><td class="minor">10</td><td class="minor">8</td><td>0</td><td><b>3</b></td></tr></tbody></table>
+<h3>Après réception</h3><div class="bar"><strong>Balise Atlas</strong><em>2 → 6 cartes</em></div><progress value="2" max="6"></progress>
+<p>La résistance de 4,7 kΩ limite le montage. Il en manque 8 pour finir la série.</p>
+<small>Simulation sans changement de stock</small></section>
+<aside><small>Balise Atlas · Carte 2 sur 6</small><h2>R3, R4　·　4,7 kΩ</h2><figure><img src="v1-parts/0.svg" alt="Résistance axiale"></figure>
+<h3>Casier A · Tiroir 02　× 2</h3><small>Axial · 5 % · Étape 3 sur 8</small><progress value="3" max="8"></progress>
+<div class="bar"><span class="primary">Posé</span><span>Ignorer</span><span>Précédent</span></div>
+<p>Signaler un problème</p><small>Le stock sera déduit à la confirmation du montage.</small></aside></article>
+<footer><b>Autres accès prévus</b>Fiche → QR, équivalences, mesures et documents　·　PCB → Circuit　·　Paramètres → Sauvegardes et raccourcis</footer>
+</main><script>function choose(b){document.body.classList.toggle('B',b);document.querySelectorAll('button').forEach((el,i)=>{if(i<2)el.setAttribute('aria-pressed',i===Number(b))})}</script></html>

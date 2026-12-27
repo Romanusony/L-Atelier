@@ -6,6 +6,9 @@ const {mkdtempSync,writeFileSync}=require('node:fs')
 const assert=require('node:assert/strict')
 const temp=mkdtempSync(join(app.getPath('temp'),'atelier-test-update-'))
 app.setPath('userData',temp)
+process.env.LOCALAPPDATA=temp
+// Consentement explicite uniquement dans ce profil jetable.
+writeFileSync(join(temp,'mises-a-jour-autorisees'),'automatique')
 const content=Buffer.from('Fichier fictif sans code exécutable')
 const sha512=createHash('sha512').update(content).digest('base64')
 const manifest={version:'99.0.0',releaseNotes:'Essai local',files:[{url:'essai.exe',sha512,size:content.length}]}

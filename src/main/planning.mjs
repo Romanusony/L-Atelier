@@ -3,8 +3,8 @@ import {amount,clean,currency,date,micros,quote,requireValid as check} from './c
 
 // Les réservations existantes restent prioritaires. Seul le reliquat est distribué.
 export function allocate(db){
- const needs=db.prepare(`SELECT b.id,b.part_id,b.qty-b.reserved need FROM bom b JOIN project p ON p.id=b.project_id
- WHERE b.part_id IS NOT NULL AND b.qty>b.reserved AND b.assembly='manuel'
+ const needs=db.prepare(`SELECT b.id,b.part_id,b.qty-COALESCE(b.per_card,0)*p.built-b.reserved need FROM bom b JOIN project p ON p.id=b.project_id
+ WHERE b.part_id IS NOT NULL AND b.qty-COALESCE(b.per_card,0)*p.built>b.reserved AND b.assembly='manuel'
  AND p.batch IS NULL AND p.archived=0 AND p.status<>'Terminé' ORDER BY b.id`).all()
  const stock=db.prepare('SELECT qty-held free FROM available WHERE id=?')
  const add=db.prepare('UPDATE bom SET reserved=reserved+? WHERE id=?')
@@ -43,11 +43,11 @@ const keys=['components','pcb','assembly','shipping','tax','other']
 export function finances(db,a){
  const id=a.id
  if(a.type==='costs'||a.type==='boards'){
-  const project=db.prepare('SELECT costs,batch FROM project WHERE id=?').get(id)
+  const project=db.prepare('SELECT costs,batch,built FROM project WHERE id=?').get(id)
   const costs=JSON.parse(project.costs)
   const boards=amount(a.boards??costs.boards)
   if(boards!==costs.boards||a.convert){
-   check(!project.batch,'Annulez l’assemblage avant de changer le nombre de cartes.')
+   check(!project.batch&&!project.built,'Annulez l’assemblage avant de changer le nombre de cartes.')
    const rows=db.prepare(`SELECT b.*,p.unit_micros,o.payload FROM bom b
     LEFT JOIN part p ON p.id=b.part_id LEFT JOIN offer o ON o.code=b.code WHERE b.project_id=?`).all(id)
    const update=db.prepare('UPDATE bom SET per_card=?,qty=?,reserved=min(reserved,?),price=?,currency=? WHERE id=?')

@@ -1,3 +1,4 @@
+import {StorageMap} from './StorageMap'
 import {Csv} from './Csv'
 import {useState} from 'react'
 import {dashboard,globalSearch} from '../main/overview.mjs'
@@ -8,7 +9,7 @@ import {PartList} from './Inventory'
 
 export type Widget={key:string,visible:boolean,size:number}
 export type Panel={data:Data,save:(a:object)=>Promise<boolean>,navigate:(page:number,id?:number)=>void,filter:(f:Filters)=>void}
-const labels:Record<string,string>={references:'Références',total:'Composants',ongoing:'Projets en cours',low:'Stocks faibles',tasks:'Tâches à terminer',latest:'Derniers ajouts',unplaced:'Non rangés',used:'Cases utilisées',pcb:'Projets PCB',shortcuts:'Accès rapides'}
+const labels:Record<string,string>={references:'Références',total:'Composants',ongoing:'Projets en cours',low:'À réapprovisionner',tasks:'Tâches à terminer',latest:'Derniers ajouts',unplaced:'Non rangés',used:'Cases utilisées',pcb:'Projets PCB',shortcuts:'Accès rapides'}
 export function Home({data,save,navigate,filter,full,props}:{full:()=>void,props:React.ComponentProps<typeof PartList>}&Panel){
  const [edit,show]=useState(false)
  const values=dashboard(data)
@@ -57,9 +58,6 @@ export function SearchAll({data,navigate,filter,close}:Panel&{close:()=>void}){
  </dialog>
 }
 export function StoragePage({data,save,navigate,filter}:Panel){
- const [q,set]=useState(''),[moving,move]=useState(0)
- const map=new Map<number,Data['parts']>()
- for(const p of data.parts)if(p.location){if(!map.has(p.location))map.set(p.location,[]);map.get(p.location)!.push(p)}
  return <><section className="noPrint"><h2>Nouveau rangement</h2><form className="tools" onSubmit={async e=>{
  e.preventDefault()
  const form=e.currentTarget,v=Object.fromEntries(new FormData(form))
@@ -68,13 +66,7 @@ export function StoragePage({data,save,navigate,filter}:Panel){
  <label>Type<select name="kind">{['Boîte','Tiroir','Casier','Compartiment','Étagère'].map(s=><option key={s}>{s}</option>)}</select></label>
  <label>Nom<input name="name" required maxLength={150}/></label>
  <label>Cases<input type="number" defaultValue="12" min="1" max="1000" name="cells" required/></label><button className="primary">Créer le rangement</button></form></section>
- <div className="tools noPrint"><label>Rechercher<input value={q} onChange={e=>set(e.target.value)}/></label><label>Déplacer une fiche vers une case<select value={moving} onChange={e=>move(Number(e.target.value))}><option value="0">Choisir un composant…</option>{data.parts.map(p=><option key={p.id} value={p.id}>{p.name} · {place(p)}</option>)}</select></label>
- <button onClick={()=>window.print()}>Imprimer les étiquettes</button></div>
- <div className="cells">{data.locations.filter(l=>place(l).toLowerCase().includes(q.toLowerCase())).map(l=><button key={l.id} onClick={async()=>{
- const p=data.parts.find(r=>r.id===moving)
- if(!p){navigate(1);filter({location:l.id});return}
- if(confirm('Déplacer '+p.name+' vers '+place(l)+' ?')&&await save({type:'edit',id:p.id,previous:p,box:l.box,drawer:l.drawer,slot:l.slot}))move(0)
- }}><code>{place(l)}</code><small>{data.storage.find(s=>s.name===l.box)?.kind}</small>{map.get(l.id)?.map(p=><small key={p.id}>{p.name} × {p.qty}</small>)??<small>Libre</small>}</button>)}</div></>
+ <StorageMap {...{data,save,navigate,filter}}/></>
 }
 export function download(name:string,content:BlobPart){
  const url=URL.createObjectURL(new Blob([content]))
@@ -85,6 +77,7 @@ export function download(name:string,content:BlobPart){
 export function SettingsPanel({data,save}:Panel){
  return <section><h2>Affichage et inventaire</h2><div className="tools">
  <label>Thème<select value={data.preferences.theme||'light'} onChange={e=>save({type:'preference',key:'theme',value:e.target.value})}><option value="light">Clair</option><option value="dark">Sombre</option></select></label>
+ <label>Seuil par défaut<input type="number" min="0" max="1000000000" defaultValue={data.preferences.threshold??0} onBlur={e=>{if(e.target.validity.valid)save({type:'preference',key:'threshold',value:Number(e.target.value)})}}/></label>
  <button onClick={async()=>download('inventaire.csv',await window.atelier.exportInventory())}>Exporter le stock CSV</button>
  <Csv type="inventory" label="Importer un inventaire CSV" save={text=>save({type:"inventory-import",text,confirmed:true})}/></div><p>Colonnes minimales suggérées · categorie, valeur, quantite. Import limité à 5 000 lignes par fichier. Utilisez la sauvegarde pour les photos, les projets et le journal.</p></section>
 }
