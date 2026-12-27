@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync,statSync,writeFileSync,mkdirSync} from 'node:fs'
-import {join,relative} from 'node:path'
+import {join,normalize,relative} from 'node:path'
 import assert from 'node:assert/strict'
 import asar from '@electron/asar'
 
@@ -21,12 +21,14 @@ if(packed){
   assert(!forbidden.test(name),name)
   assert(['src','dist','package.json','node_modules'].includes(name.split('/')[0]),name)
   if(name.startsWith('src/')||name.startsWith('dist/')){
-   if(!asar.statFile(archive,name).files)assert(expected.has(name),name)
+   // L’API ASAR attend le séparateur natif, y compris pour ses chemins internes.
+   if(!asar.statFile(archive,normalize(name)).files)assert(expected.has(name),name)
   }
  }
- for(const file of sources)assert.equal(digest(asar.extractFile(archive,slash(file))),sha(file),file)
+ for(const file of sources)assert.equal(digest(asar.extractFile(archive,normalize(file))),sha(file),file)
  assert.equal(JSON.parse(asar.extractFile(archive,'package.json')).version,version)
  console.log('ASAR conforme aux sources et au rendu ·',sources.length,'fichiers')
+ if(process.argv.includes('--asar-only'))process.exit(0)
 }
 const outputs=packed?[join(root,'Atelier-'+version+'-x64.exe'),join(root,'Atelier-'+version+'-x64.exe.blockmap'),join(root,'latest.yml'),archive]:sources
 const lines=outputs.map(file=>sha(file)+'  '+slash(packed?relative(root,file):file))
